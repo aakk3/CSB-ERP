@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CSB Builds — Operations & POS</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 16px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      min-height: 100dvh;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .screen { display: none; flex-direction: column; flex: 1; padding: 16px 16px 88px; }
+    .screen.active { display: flex; }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+    .brand-title { font-weight: 800; font-size: 17px; line-height: 1.1; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+
+    .nm-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .nm-btn:active { background: var(--surface-alt); }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-block { width: 100%; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-soft-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-soft-primary { background: var(--primary-soft); color: var(--primary); }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 9px; }
+
+    /* MAFA 5-box input */
+    .mafa-boxes {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+    .mafa-box {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 12px 0;
+      margin: 0;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      z-index: 40;
+    }
+    .bottom-nav.visible { display: grid; }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      padding: 7px 4px;
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Stats & Pills */
+    .kpi-hero {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #fff;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 10px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 15px; font-weight: 800; margin-top: 4px; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-active { background: var(--success-soft); color: var(--success); }
+    .badge-pending { background: var(--warning-soft); color: var(--warning); }
+    .badge-expired { background: var(--danger-soft); color: var(--danger); }
+    .badge-mafa {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+
+    /* Product Grid & Cart */
+    .prod-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .prod-tile {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 86px;
+    }
+    .prod-tile:active { border-color: var(--primary); background: var(--primary-soft); }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .list-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--surface);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 430px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .modal-title { font-size: 16px; font-weight: 800; margin: 0; }
+    .close-x {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .modal-footer-right {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 200;
+      transition: transform 0.22s ease;
+      max-width: 90vw;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    .bar-track {
+      height: 8px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app-shell">
+    <!-- ==================== 1. LOGIN SCREEN ==================== -->
+    <section id="screen-login" class="screen active">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-logo">CSB</div>
+          <div>
+            <div class="brand-title">CSB Builds</div>
+            <div class="brand-sub">Point of Sale &amp; Operations</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="nm-btn" onclick="openModal('modal-guide')">Guide</button>
+          <button type="button" class="nm-btn" onclick="openAdminGate()" title="Admin Console">nm</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 12px;">
+        <h2 style="margin:0 0 4px; font-size:20px;">Welcome Back</h2>
+        <p style="margin:0 0 16px; font-size:13px; color:var(--muted);">Sign in to manage your products, POS, and sales.</p>
+
+        <form id="login-form" onsubmit="handleUserLogin(event)">
+          <label class="field-label" for="login-username">Username</label>
+          <input id="login-username" type="text" placeholder="Enter your username" autocomplete="username" required />
+
+          <label class="field-label" for="login-password">Password</label>
+          <input id="login-password" type="password" placeholder="Enter your password" autocomplete="current-password" required />
+
+          <button type="submit" class="btn btn-primary btn-block">Log In</button>
+        </form>
+
+        <div style="text-align:center; margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+          <span style="font-size:13px; color:var(--muted);">Have a 5-character activation code?</span><br/>
+          <button type="button" class="btn btn-soft-primary btn-sm" style="margin-top:8px;" onclick="showActivateStep1()">Activate Account?</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. ACTIVATE STEP 1 (MAFA) ==================== -->
+    <section id="screen-activate-1" class="screen">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-logo">CSB</div>
+          <div>
+            <div class="brand-title">CSB Builds</div>
+            <div class="brand-sub">Activate Account — Step 1 of 2</div>
+          </div>
+        </div>
+        <button type="button" class="nm-btn" onclick="switchScreen('screen-login')">Back</button>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 6px; font-size:18px;">Enter Activation Code</h2>
+        <p style="margin:0; font-size:13px; color:var(--muted);">Type or paste the 5-character code given to your account (for example, <strong>7-M-A-F-A</strong>).</p>
+
+        <div class="mafa-boxes" id="mafa-inputs">
+          <input class="mafa-box" maxlength="1" data-idx="0" aria-label="Character 1" />
+          <input class="mafa-box" maxlength="1" data-idx="1" aria-label="Character 2" />
+          <input class="mafa-box" maxlength="1" data-idx="2" aria-label="Character 3" />
+          <input class="mafa-box" maxlength="1" data-idx="3" aria-label="Character 4" />
+          <input class="mafa-box" maxlength="1" data-idx="4" aria-label="Character 5" />
+        </div>
+
+        <button type="button" class="btn btn-primary btn-block" onclick="verifyMafaCode()">NEXT</button>
+      </div>
+    </section>
+
+    <!-- ==================== 3. ACTIVATE STEP 2 (PASSWORD) ==================== -->
+    <section id="screen-activate-2" class="screen">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-logo">CSB</div>
+          <div>
+            <div class="brand-title">CSB Builds</div>
+            <div class="brand-sub">Activate Account — Step 2 of 2</div>
+          </div>
+        </div>
+        <button type="button" class="nm-btn" onclick="switchScreen('screen-activate-1')">Back</button>
+      </div>
+
+      <div class="card">
+        <div id="activate-account-banner" style="background:var(--primary-soft); color:var(--primary); padding:10px 12px; border-radius:12px; font-size:13px; font-weight:700; margin-bottom:14px;"></div>
+
+        <form onsubmit="completeActivation(event)">
+          <label class="field-label" for="act-pass">Create Password</label>
+          <input id="act-pass" type="password" minlength="4" placeholder="Choose a password (min 4 characters)" required />
+
+          <label class="field-label" for="act-pass-confirm">Confirm Password</label>
+          <input id="act-pass-confirm" type="password" minlength="4" placeholder="Re-enter your password" required />
+
+          <button type="submit" class="btn btn-primary btn-block">Next &amp; Activate</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 4. ADMIN CONSOLE ==================== -->
+    <section id="screen-admin" class="screen">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-logo">CSB</div>
+          <div>
+            <div class="brand-title">Admin Console</div>
+            <div class="brand-sub">Accounts &amp; Provisioning</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+      </div>
+
+      <div class="chip-row">
+        <button type="button" class="chip active" id="admin-tab-accounts" onclick="switchAdminTab('accounts')">Accounts</button>
+        <button type="button" class="chip" id="admin-tab-logs" onclick="switchAdminTab('logs')">System Logs</button>
+        <button type="button" class="chip" id="admin-tab-settings" onclick="switchAdminTab('settings')">Settings</button>
+      </div>
+
+      <!-- Admin Sub-view: Accounts -->
+      <div id="admin-view-accounts">
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input id="admin-search" type="search" placeholder="Search accounts, username, or code..." style="margin:0;" oninput="renderAdminAccounts()" />
+          <button type="button" class="btn btn-primary" style="white-space:nowrap;" onclick="openAccountModal()">+ Account</button>
+        </div>
+        <div id="admin-accounts-list"></div>
+      </div>
+
+      <!-- Admin Sub-view: Logs -->
+      <div id="admin-view-logs" style="display:none;">
+        <div class="card">
+          <div class="card-title">Platform Activity</div>
+          <div id="admin-logs-list"></div>
+        </div>
+      </div>
+
+      <!-- Admin Sub-view: Settings -->
+      <div id="admin-view-settings" style="display:none;">
+        <div class="card">
+          <div class="card-title">Change Admin Password</div>
+          <form onsubmit="changeAdminPassword(event)">
+            <label class="field-label">New Admin Password</label>
+            <input id="new-admin-pass" type="password" minlength="4" placeholder="Enter new password" required />
+            <label class="field-label">Confirm New Password</label>
+            <input id="confirm-admin-pass" type="password" minlength="4" placeholder="Confirm new password" required />
+            <button type="submit" class="btn btn-primary btn-block">Update Admin Password</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Data &amp; Backup</div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button type="button" class="btn btn-secondary btn-block" onclick="exportBackupJSON()">Export Backup (.JSON)</button>
+            <button type="button" class="btn btn-soft-danger btn-block" onclick="confirmProductionWipe()">Clear All Sample Data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. ACCOUNT HUB: HOME ==================== -->
+    <section id="screen-home" class="screen">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-logo">CSB</div>
+          <div>
+            <div class="brand-title" id="home-account-name">Account</div>
+            <div class="brand-sub" id="home-account-dates">Active</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="logout()">Log Out</button>
+      </div>
+
+      <div class="kpi-hero">
+        <div style="font-size:12px; opacity:0.8; font-weight:600;">Net Profit</div>
+        <div id="kpi-profit" style="font-size:30px; font-weight:800; margin:4px 0;">0.00 SAR</div>
+        <div id="kpi-margin" style="font-size:12px; opacity:0.85;">Revenue minus product costs &amp; expenses</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">Revenue</div>
+          <div class="kpi-val" id="kpi-revenue" style="color:var(--success);">0.00 SAR</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Expenses</div>
+          <div class="kpi-val" id="kpi-expenses" style="color:var(--danger);">0.00 SAR</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Orders</div>
+          <div class="kpi-val" id="kpi-orders">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Summary</div>
+        <div class="list-row">
+          <span style="color:var(--muted); font-size:13px;">Gross Sales (before discounts)</span>
+          <strong id="sum-gross">0.00 SAR</strong>
+        </div>
+        <div class="list-row">
+          <span style="color:var(--muted); font-size:13px;">Discounts Given</span>
+          <strong id="sum-discounts">0.00 SAR</strong>
+        </div>
+        <div class="list-row">
+          <span style="color:var(--muted); font-size:13px;">Product Cost of Goods</span>
+          <strong id="sum-cogs">0.00 SAR</strong>
+        </div>
+        <div class="list-row">
+          <span style="color:var(--muted); font-size:13px;">Operating Expenses (Rent, Bills)</span>
+          <strong id="sum-opex">0.00 SAR</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Analytics — Top Products</div>
+        <div id="analytics-products"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. ACCOUNT HUB: POS ==================== -->
+    <section id="screen-pos" class="screen">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-logo">CSB</div>
+          <div>
+            <div class="brand-title">Point of Sale</div>
+            <div class="brand-sub">Tap products to add to order</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-soft-danger btn-sm" onclick="clearCart()">Clear</button>
+      </div>
+
+      <div id="pos-product-grid" class="prod-grid"></div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Current Order</span>
+          <span id="cart-count-badge" class="badge badge-active">0 items</span>
+        </div>
+        <div id="pos-cart-list"></div>
+
+        <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+          <label class="field-label">Order Discount</label>
+          <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <button type="button" class="chip active" id="disc-mode-pct" onclick="setDiscountMode('pct')">% Percent</button>
+            <button type="button" class="chip" id="disc-mode-sar" onclick="setDiscountMode('sar')">SAR Fixed</button>
+            <button type="button" class="chip" onclick="quickDiscount(0)">0</button>
+            <button type="button" class="chip" onclick="quickDiscount(10)">10</button>
+            <button type="button" class="chip" onclick="quickDiscount(20)">20</button>
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1.4fr; gap:8px;">
+            <input id="pos-discount-val" type="number" min="0" step="0.5" value="0" oninput="renderCart()" placeholder="Discount" />
+            <input id="pos-order-note" type="text" placeholder="Order or customer note (optional)" />
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <div>
+              <label class="field-label">Payment Method</label>
+              <select id="pos-pay-method" onchange="renderCart()">
+                <option value="Cash">Cash</option>
+                <option value="Card / Mada">Card / Mada</option>
+                <option value="Apple Pay">Apple Pay</option>
+              </select>
+            </div>
+            <div id="cash-tender-wrap">
+              <label class="field-label">Cash Received (SAR)</label>
+              <input id="pos-cash-tendered" type="number" min="0" step="0.5" placeholder="0.00" oninput="renderCart()" />
+            </div>
+          </div>
+
+          <div class="list-row">
+            <span style="color:var(--muted); font-size:13px;">Subtotal</span>
+            <strong id="pos-subtotal">0.00 SAR</strong>
+          </div>
+          <div class="list-row">
+            <span style="color:var(--muted); font-size:13px;">Discount</span>
+            <strong id="pos-discount-display" style="color:var(--warning);">-0.00 SAR</strong>
+          </div>
+          <div class="list-row" id="pos-change-row" style="display:none;">
+            <span style="color:var(--muted); font-size:13px;">Change Due</span>
+            <strong id="pos-change-display" style="color:var(--primary);">0.00 SAR</strong>
+          </div>
+          <div class="list-row" style="font-size:17px;">
+            <strong>Total</strong>
+            <strong id="pos-total" style="color:var(--success);">0.00 SAR</strong>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block" style="margin-top:12px;" onclick="completeSale()">Complete Sale</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. ACCOUNT HUB: LOGS ==================== -->
+    <section id="screen-logs" class="screen">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-logo">CSB</div>
+          <div>
+            <div class="brand-title">Logs</div>
+            <div class="brand-sub">Sales &amp; Expense Records</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chip-row">
+        <button type="button" class="chip active" id="log-filter-all" onclick="setLogFilter('all')">All</button>
+        <button type="button" class="chip" id="log-filter-sales" onclick="setLogFilter('sales')">Sales</button>
+        <button type="button" class="chip" id="log-filter-expenses" onclick="setLogFilter('expenses')">Expenses</button>
+      </div>
+
+      <div id="logs-list"></div>
+    </section>
+
+    <!-- ==================== 8. ACCOUNT HUB: MANAGEMENT ==================== -->
+    <section id="screen-manage" class="screen">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-logo">CSB</div>
+          <div>
+            <div class="brand-title">Management</div>
+            <div class="brand-sub">Products &amp; Expenses</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expenses Section -->
+      <div class="card">
+        <div class="card-title">
+          <span>Expenses</span>
+          <button type="button" class="btn btn-soft-primary btn-sm" onclick="openExpenseModal()">+ Expense</button>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip" onclick="quickAddExpense('Table Renting', 30, 'Event booth table rental')">+ Table Renting (30 SAR)</button>
+          <button type="button" class="chip" onclick="quickAddExpense('Electricity', 15, 'Power & lighting')">+ Electricity (15 SAR)</button>
+        </div>
+        <div id="manage-expenses-list"></div>
+      </div>
+
+      <!-- Products Section -->
+      <div class="card">
+        <div class="card-title">
+          <span>Products</span>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openProductModal()">+ Product</button>
+        </div>
+        <div id="manage-products-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== BOTTOM NAVIGATION ==================== -->
+    <nav id="bottom-nav" class="bottom-nav">
+      <button type="button" class="nav-btn active" data-screen="screen-home" onclick="navigateTab('screen-home')">Home</button>
+      <button type="button" class="nav-btn" data-screen="screen-pos" onclick="navigateTab('screen-pos')">POS</button>
+      <button type="button" class="nav-btn" data-screen="screen-logs" onclick="navigateTab('screen-logs')">Logs</button>
+      <button type="button" class="nav-btn" data-screen="screen-manage" onclick="navigateTab('screen-manage')">Management</button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Admin Password Gate Modal -->
+  <div id="modal-admin-gate" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="admin-gate-title">Admin Sign In</h3>
+        <button type="button" class="close-x" onclick="closeModal('modal-admin-gate')">×</button>
+      </div>
+      <p id="admin-gate-desc" style="font-size:13px; color:var(--muted); margin-top:0;"></p>
+      <form onsubmit="submitAdminGate(event)">
+        <label class="field-label" for="admin-gate-pass">Admin Password</label>
+        <input id="admin-gate-pass" type="password" minlength="4" placeholder="Enter password" required />
+        <div id="admin-gate-confirm-wrap" style="display:none;">
+          <label class="field-label" for="admin-gate-confirm">Confirm Password</label>
+          <input id="admin-gate-confirm" type="password" minlength="4" placeholder="Re-enter password" />
+        </div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('modal-admin-gate')">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="admin-gate-submit">Open Console</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit Account Modal -->
+  <div id="modal-account" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="account-modal-title">New Account</h3>
+        <button type="button" class="close-x" onclick="closeModal('modal-account')">×</button>
+      </div>
+      <form onsubmit="saveAccount(event)">
+        <input type="hidden" id="edit-acc-id" />
+        <label class="field-label">Account Name</label>
+        <input id="acc-name" type="text" placeholder="e.g. Omar Crafts" required />
+
+        <label class="field-label">Username</label>
+        <input id="acc-username" type="text" placeholder="e.g. omar" required />
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label class="field-label">Activation Date</label>
+            <input id="acc-start" type="date" required />
+          </div>
+          <div>
+            <label class="field-label">Expiry Date</label>
+            <input id="acc-end" type="date" required />
+          </div>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip" onclick="extendExpiry(7)">+7 Days</button>
+          <button type="button" class="chip" onclick="extendExpiry(30)">+30 Days</button>
+          <button type="button" class="chip" onclick="extendExpiry(365)">+1 Year</button>
+        </div>
+
+        <label class="field-label">MAFA Activation Key (5 chars)</label>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input id="acc-mafa" type="text" maxlength="5" style="margin:0; text-transform:uppercase; font-family:monospace; font-weight:700;" required />
+          <button type="button" class="btn btn-secondary" onclick="fillRandomMafa()">Generate</button>
+        </div>
+
+        <label class="field-label">Status</label>
+        <select id="acc-status">
+          <option value="pending">Pending Activation</option>
+          <option value="active">Active</option>
+          <option value="suspended">Suspended</option>
+        </select>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-delete-account" class="btn btn-danger" style="display:none;" onclick="deleteCurrentAccount()">Delete Account</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('modal-account')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Account</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit Product Modal -->
+  <div id="modal-product" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="product-modal-title">Add Product</h3>
+        <button type="button" class="close-x" onclick="closeModal('modal-product')">×</button>
+      </div>
+      <form onsubmit="saveProduct(event)">
+        <input type="hidden" id="edit-prod-id" />
+        <label class="field-label">Product Name</label>
+        <input id="prod-name" type="text" placeholder="e.g. Custom Keychain" required />
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label class="field-label">Product Price (Cost SAR)</label>
+            <input id="prod-cost" type="number" min="0" step="0.01" placeholder="4.00" required />
+          </div>
+          <div>
+            <label class="field-label">Selling Price (SAR)</label>
+            <input id="prod-price" type="number" min="0" step="0.01" placeholder="15.00" required />
+          </div>
+        </div>
+
+        <label class="field-label">Product Notes</label>
+        <textarea id="prod-notes" rows="2" placeholder="Materials, size, or packaging details..."></textarea>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-delete-product" class="btn btn-danger" style="display:none;" onclick="deleteCurrentProduct()">Delete Product</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('modal-product')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Product</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit Expense Modal -->
+  <div id="modal-expense" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="expense-modal-title">Add Expense</h3>
+        <button type="button" class="close-x" onclick="closeModal('modal-expense')">×</button>
+      </div>
+      <div class="chip-row">
+        <button type="button" class="chip" onclick="presetExpenseModal('Table Renting', 30)">Table Renting (30 SAR)</button>
+        <button type="button" class="chip" onclick="presetExpenseModal('Electricity', 15)">Electricity (15 SAR)</button>
+        <button type="button" class="chip" onclick="presetExpenseModal('Packaging', 10)">Packaging (10 SAR)</button>
+        <button type="button" class="chip" onclick="presetExpenseModal('Supplies', 20)">Supplies (20 SAR)</button>
+      </div>
+      <form onsubmit="saveExpense(event)">
+        <input type="hidden" id="edit-exp-id" />
+        <label class="field-label">Expense Title</label>
+        <input id="exp-title" type="text" placeholder="e.g. Table Renting" required />
+
+        <label class="field-label">Amount (SAR)</label>
+        <input id="exp-amount" type="number" min="0.01" step="0.01" placeholder="30.00" required />
+
+        <label class="field-label">Notes</label>
+        <input id="exp-notes" type="text" placeholder="Receipt reference or booth" />
+
+        <div class="modal-footer">
+          <button type="button" id="btn-delete-expense" class="btn btn-danger" style="display:none;" onclick="deleteCurrentExpense()">Delete Expense</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('modal-expense')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Expense</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Sales Voucher Modal -->
+  <div id="modal-sale" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Sales Record</h3>
+        <button type="button" class="close-x" onclick="closeModal('modal-sale')">×</button>
+      </div>
+      <form onsubmit="saveEditedSale(event)">
+        <input type="hidden" id="edit-sale-id" />
+        <div id="edit-sale-items-box" style="margin-bottom:10px;"></div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label class="field-label">Discount (SAR)</label>
+            <input id="edit-sale-discount" type="number" min="0" step="0.01" required />
+          </div>
+          <div>
+            <label class="field-label">Payment Method</label>
+            <select id="edit-sale-method">
+              <option value="Cash">Cash</option>
+              <option value="Card / Mada">Card / Mada</option>
+              <option value="Apple Pay">Apple Pay</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="field-label">Date &amp; Time</label>
+        <input id="edit-sale-date" type="text" placeholder="YYYY-MM-DD HH:MM" required />
+
+        <label class="field-label">Note</label>
+        <input id="edit-sale-note" type="text" placeholder="Customer or discount note" />
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" onclick="deleteCurrentSale()">Delete Record</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('modal-sale')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Cart Item Modal -->
+  <div id="modal-cart-item" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="cart-item-modal-title">Edit Cart Item</h3>
+        <button type="button" class="close-x" onclick="closeModal('modal-cart-item')">×</button>
+      </div>
+      <form onsubmit="saveCartItemEdit(event)">
+        <input type="hidden" id="edit-cart-prod-id" />
+        <label class="field-label">Quantity</label>
+        <input id="edit-cart-qty" type="number" min="1" step="1" required />
+
+        <label class="field-label">Line Discount (SAR)</label>
+        <input id="edit-cart-disc" type="number" min="0" step="0.5" value="0" />
+
+        <label class="field-label">Item Note</label>
+        <input id="edit-cart-note" type="text" placeholder="e.g. Gift wrap, custom engraving" />
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" onclick="deleteCurrentCartItem()">Delete Item</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('modal-cart-item')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Update Line</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick-Start Guide Modal -->
+  <div id="modal-guide" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">CSB Builds — Quick Guide</h3>
+        <button type="button" class="close-x" onclick="closeModal('modal-guide')">×</button>
+      </div>
+      <div style="font-size:13px; line-height:1.55; color:#334155;">
+        <p style="margin-top:0;"><strong>1. Admin Console (<code>nm</code>)</strong><br/>Tap <strong>nm</strong> in the top-right corner of the Login screen to create accounts, set activation &amp; expiry dates, and generate 5-character MAFA codes (like <code>7-M-A-F-A</code>).</p>
+        <p><strong>2. Account Activation</strong><br/>Tap <strong>Activate Account?</strong> on the Login screen, enter the 5-character MAFA code, tap <strong>NEXT</strong>, and set your personal password.</p>
+        <p><strong>3. Management Tab</strong><br/>Add your products (with Cost Price, Selling Price, and Notes) and record expenses such as <strong>Table Renting (30.00 SAR)</strong> or <strong>Electricity (15.00 SAR)</strong>.</p>
+        <p style="margin-bottom:0;"><strong>4. POS, Logs &amp; Home</strong><br/>Tap products in <strong>POS</strong> to ring up orders with flexible % or SAR discounts, review or edit records in <strong>Logs</strong>, and track live profit on <strong>Home</strong>.</p>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-primary" onclick="closeModal('modal-guide')">Got It</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'csb_builds_erp_v1';
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function roundSAR(num) {
+      return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
+    }
+
+    function fmtSAR(num) {
+      return roundSAR(num).toFixed(2) + ' SAR';
+    }
+
+    function todayISO(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function nowStamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    async function hashPassword(password, saltHex) {
+      const enc = new TextEncoder();
+      const salt = saltHex
+        ? new Uint8Array(saltHex.match(/.{2}/g).map(b => parseInt(b, 16)))
+        : crypto.getRandomValues(new Uint8Array(16));
+      const keyMat = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+        keyMat,
+        256
+      );
+      const hashHex = Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('');
+      const outSalt = Array.from(salt).map(b => b.toString(16).padStart(2, '0')).join('');
+      return { hash: hashHex, salt: outSalt };
+    }
+
+    function defaultState() {
+      return {
+        adminAuth: null,
+        accounts: [
+          {
+            id: 'acc_1',
+            name: 'Omar Crafts',
+            username: 'omar',
+            mafa: '7MAFA',
+            status: 'pending',
+            startDate: todayISO(0),
+            endDate: todayISO(30),
+            passHash: null,
+            passSalt: null,
+            products: [
+              { id: 'p_1', name: '3D Keychain', cost: 4, price: 15, notes: 'Custom colors' },
+              { id: 'p_2', name: 'Sticker Pack', cost: 2, price: 10, notes: '5 vinyl stickers' },
+              { id: 'p_3', name: 'Phone Stand', cost: 6, price: 22, notes: 'Foldable desk stand' },
+              { id: 'p_4', name: 'Bookmark Set', cost: 1.5, price: 8, notes: 'Laminated set of 3' }
+            ],
+            expenses: [
+              { id: 'e_1', title: 'Table Renting', amount: 30, notes: 'Main hall booth table', date: nowStamp() },
+              { id: 'e_2', title: 'Electricity', amount: 15, notes: 'Power outlet connection', date: nowStamp() }
+            ],
+            sales: [
+              {
+                id: 's_1',
+                date: nowStamp(),
+                method: 'Cash',
+                discount: 0,
+                note: 'Opening order',
+                items: [
+                  { prodId: 'p_1', name: '3D Keychain', qty: 2, cost: 4, price: 15, lineDiscount: 0, note: '' },
+                  { prodId: 'p_2', name: 'Sticker Pack', qty: 1, cost: 2, price: 10, lineDiscount: 0, note: '' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'acc_2',
+            name: 'Lina Bakes',
+            username: 'lina',
+            mafa: '9K2LP',
+            status: 'pending',
+            startDate: todayISO(0),
+            endDate: todayISO(30),
+            passHash: null,
+            passSalt: null,
+            products: [
+              { id: 'p_21', name: 'Brownie Box', cost: 5, price: 18, notes: '2 pieces' },
+              { id: 'p_22', name: 'Iced Matcha', cost: 4, price: 16, notes: '12 oz cup' }
+            ],
+            expenses: [
+              { id: 'e_21', title: 'Table Renting', amount: 30, notes: 'Corner booth', date: nowStamp() }
+            ],
+            sales: []
+          }
+        ],
+        systemLogs: [
+          { time: nowStamp(), text: 'System initialized for CSB Builds.' }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let currentAccountId = null;
+    let activatingAccountId = null;
+    let cart = [];
+    let discountMode = 'pct';
+    let logFilter = 'all';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.accounts)) return defaultState();
+        return parsed;
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function addSysLog(text) {
+      state.systemLogs.unshift({ time: nowStamp(), text });
+      if (state.systemLogs.length > 60) state.systemLogs.pop();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function switchScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      const nav = document.getElementById('bottom-nav');
+      const isAccountTab = ['screen-home', 'screen-pos', 'screen-logs', 'screen-manage'].includes(id);
+      nav.classList.toggle('visible', isAccountTab);
+      if (isAccountTab) {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.screen === id);
+        });
+      }
+    }
+
+    function navigateTab(screenId) {
+      switchScreen(screenId);
+      renderAccountHub();
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    /* ==================== ADMIN AUTH & CONSOLE ==================== */
+    function openAdminGate() {
+      const isFirstTime = !state.adminAuth;
+      document.getElementById('admin-gate-title').textContent = isFirstTime ? 'Set Admin Password' : 'Admin Sign In';
+      document.getElementById('admin-gate-desc').textContent = isFirstTime
+        ? 'Create your private Admin Password to manage accounts and activation codes.'
+        : 'Enter your Admin Password to open the Admin Console.';
+      document.getElementById('admin-gate-confirm-wrap').style.display = isFirstTime ? 'block' : 'none';
+      document.getElementById('admin-gate-submit').textContent = isFirstTime ? 'Save & Open Console' : 'Open Console';
+      document.getElementById('admin-gate-pass').value = '';
+      document.getElementById('admin-gate-confirm').value = '';
+      openModal('modal-admin-gate');
+    }
+
+    async function submitAdminGate(e) {
+      e.preventDefault();
+      const pass = document.getElementById('admin-gate-pass').value;
+      if (!state.adminAuth) {
+        const confirm = document.getElementById('admin-gate-confirm').value;
+        if (pass !== confirm) {
+          showToast('Passwords do not match');
+          return;
+        }
+        state.adminAuth = await hashPassword(pass);
+        addSysLog('Admin password configured.');
+        saveState();
+        closeModal('modal-admin-gate');
+        openAdminConsole();
+      } else {
+        const check = await hashPassword(pass, state.adminAuth.salt);
+        if (check.hash !== state.adminAuth.hash) {
+          showToast('Incorrect admin password');
+          return;
+        }
+        closeModal('modal-admin-gate');
+        openAdminConsole();
+      }
+    }
+
+    function openAdminConsole() {
+      switchScreen('screen-admin');
+      switchAdminTab('accounts');
+      renderAdminAccounts();
+    }
+
+    function switchAdminTab(tab) {
+      ['accounts', 'logs', 'settings'].forEach(t => {
+        document.getElementById('admin-tab-' + t).classList.toggle('active', t === tab);
+        document.getElementById('admin-view-' + t).style.display = t === tab ? 'block' : 'none';
+      });
+      if (tab === 'logs') renderAdminLogs();
+    }
+
+    function renderAdminAccounts() {
+      const q = (document.getElementById('admin-search').value || '').trim().toLowerCase();
+      const list = document.getElementById('admin-accounts-list');
+      const filtered = state.accounts.filter(a =>
+        a.name.toLowerCase().includes(q) ||
+        a.username.toLowerCase().includes(q) ||
+        a.mafa.toLowerCase().includes(q)
+      );
+
+      if (!filtered.length) {
+        list.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">No accounts found. Tap <strong>+ Account</strong> to create one.</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(acc => {
+        const isExpired = acc.endDate < todayISO(0);
+        const statusLabel = isExpired ? 'Expired' : (acc.status === 'active' ? 'Active' : acc.status === 'suspended' ? 'Suspended' : 'Pending');
+        const badgeCls = isExpired || acc.status === 'suspended' ? 'badge-expired' : (acc.status === 'active' ? 'badge-active' : 'badge-pending');
+        const formattedMafa = acc.mafa.split('').join('-');
+        return `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div>
+                <div style="font-weight:800; font-size:15px;">${escapeHTML(acc.name)}</div>
+                <div style="font-size:12px; color:var(--muted);">@${escapeHTML(acc.username)}</div>
+              </div>
+              <span class="badge ${badgeCls}">${statusLabel}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:12px; color:var(--muted);">
+              <span>${escapeHTML(acc.startDate)} → ${escapeHTML(acc.endDate)}</span>
+              <span class="badge badge-mafa" onclick="copyMafa('${escapeHTML(acc.name)}', '${escapeHTML(acc.username)}', '${formattedMafa}')" title="Tap to copy">${formattedMafa}</span>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:12px;">
+              <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="openAccountModal('${acc.id}')">Edit</button>
+              <button type="button" class="btn btn-soft-primary btn-sm" style="flex:1;" onclick="copyMafa('${escapeHTML(acc.name)}', '${escapeHTML(acc.username)}', '${formattedMafa}')">Copy Code</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyMafa(name, username, formattedMafa) {
+      const slip = `CSB Builds Account
+Name: ${name}
+Username: ${username}
+Activation Code: ${formattedMafa}`;
+      if (navigator.clipboard) navigator.clipboard.writeText(slip).catch(() => {});
+      showToast(`Copied code ${formattedMafa}`);
+    }
+
+    function randomMafaKey() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 5; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function fillRandomMafa() {
+      document.getElementById('acc-mafa').value = randomMafaKey();
+    }
+
+    function extendExpiry(days) {
+      const base = document.getElementById('acc-start').value || todayISO(0);
+      const d = new Date(base + 'T00:00:00');
+      d.setDate(d.getDate() + days);
+      document.getElementById('acc-end').value = d.toISOString().slice(0, 10);
+    }
+
+    function openAccountModal(id = null) {
+      const isEdit = Boolean(id);
+      document.getElementById('account-modal-title').textContent = isEdit ? 'Modify Account' : 'Create Account';
+      document.getElementById('btn-delete-account').style.display = isEdit ? 'inline-flex' : 'none';
+      document.getElementById('edit-acc-id').value = id || '';
+
+      if (isEdit) {
+        const acc = state.accounts.find(a => a.id === id);
+        document.getElementById('acc-name').value = acc.name;
+        document.getElementById('acc-username').value = acc.username;
+        document.getElementById('acc-start').value = acc.startDate;
+        document.getElementById('acc-end').value = acc.endDate;
+        document.getElementById('acc-mafa').value = acc.mafa;
+        document.getElementById('acc-status').value = acc.status;
+      } else {
+        document.getElementById('acc-name').value = '';
+        document.getElementById('acc-username').value = '';
+        document.getElementById('acc-start').value = todayISO(0);
+        document.getElementById('acc-end').value = todayISO(30);
+        document.getElementById('acc-mafa').value = randomMafaKey();
+        document.getElementById('acc-status').value = 'pending';
+      }
+      openModal('modal-account');
+    }
+
+    function saveAccount(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-acc-id').value;
+      const name = document.getElementById('acc-name').value.trim();
+      const username = document.getElementById('acc-username').value.trim().toLowerCase();
+      const startDate = document.getElementById('acc-start').value;
+      const endDate = document.getElementById('acc-end').value;
+      const mafa = document.getElementById('acc-mafa').value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+      const status = document.getElementById('acc-status').value;
+
+      if (mafa.length !== 5) {
+        showToast('MAFA key must be 5 characters');
+        return;
+      }
+      if (state.accounts.some(a => a.username === username && a.id !== id)) {
+        showToast('Username already exists');
+        return;
+      }
+      if (state.accounts.some(a => a.mafa === mafa && a.id !== id)) {
+        showToast('MAFA key already in use');
+        return;
+      }
+
+      if (id) {
+        const acc = state.accounts.find(a => a.id === id);
+        Object.assign(acc, { name, username, startDate, endDate, mafa, status });
+        addSysLog(`Updated account ${name} (@${username}).`);
+        showToast('Account updated');
+      } else {
+        state.accounts.unshift({
+          id: 'acc_' + Date.now(),
+          name,
+          username,
+          mafa,
+          status,
+          startDate,
+          endDate,
+          passHash: null,
+          passSalt: null,
+          products: [],
+          expenses: [],
+          sales: []
+        });
+        addSysLog(`Created account ${name} (${mafa.split('').join('-')}).`);
+        showToast('Account created');
+      }
+      saveState();
+      closeModal('modal-account');
+      renderAdminAccounts();
+    }
+
+    function deleteCurrentAccount() {
+      const id = document.getElementById('edit-acc-id').value;
+      const acc = state.accounts.find(a => a.id === id);
+      if (!acc) return;
+      if (!confirm(`Delete account "${acc.name}" and all its sales/products?`)) return;
+      state.accounts = state.accounts.filter(a => a.id !== id);
+      addSysLog(`Deleted account ${acc.name}.`);
+      saveState();
+      closeModal('modal-account');
+      renderAdminAccounts();
+      showToast('Account deleted');
+    }
+
+    function renderAdminLogs() {
+      const el = document.getElementById('admin-logs-list');
+      el.innerHTML = state.systemLogs.map(l => `
+        <div class="list-row">
+          <div style="font-size:13px;">${escapeHTML(l.text)}</div>
+          <div style="font-size:11px; color:var(--muted); white-space:nowrap;">${escapeHTML(l.time)}</div>
+        </div>
+      `).join('');
+    }
+
+    async function changeAdminPassword(e) {
+      e.preventDefault();
+      const p1 = document.getElementById('new-admin-pass').value;
+      const p2 = document.getElementById('confirm-admin-pass').value;
+      if (p1 !== p2) {
+        showToast('Passwords do not match');
+        return;
+      }
+      state.adminAuth = await hashPassword(p1);
+      addSysLog('Admin password changed.');
+      saveState();
+      e.target.reset();
+      showToast('Admin password updated');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `csb-builds-backup-${todayISO(0)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup downloaded');
+    }
+
+    function confirmProductionWipe() {
+      if (!confirm('Clear all sample accounts and records? Your Admin Password will stay saved.')) return;
+      state.accounts = [];
+      state.systemLogs = [{ time: nowStamp(), text: 'All sample data cleared.' }];
+      saveState();
+      renderAdminAccounts();
+      showToast('All sample data cleared');
+    }
+
+    /* ==================== ACCOUNT ACTIVATION & USER LOGIN ==================== */
+    function showActivateStep1() {
+      const boxes = document.querySelectorAll('#mafa-inputs .mafa-box');
+      boxes.forEach(b => b.value = '');
+      switchScreen('screen-activate-1');
+      boxes[0].focus();
+    }
+
+    (function wireMafaInputs() {
+      const boxes = Array.from(document.querySelectorAll('#mafa-inputs .mafa-box'));
+      boxes.forEach((box, idx) => {
+        box.addEventListener('input', () => {
+          box.value = box.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 1);
+          if (box.value && idx < boxes.length - 1) boxes[idx + 1].focus();
+        });
+        box.addEventListener('keydown', e => {
+          if (e.key === 'Backspace' && !box.value && idx > 0) boxes[idx - 1].focus();
+        });
+        box.addEventListener('paste', e => {
+          e.preventDefault();
+          const pasted = (e.clipboardData.getData('text') || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+          for (let i = 0; i < boxes.length; i++) boxes[i].value = pasted[i] || '';
+          boxes[Math.min(pasted.length, boxes.length - 1)].focus();
+        });
+      });
+    })();
+
+    function verifyMafaCode() {
+      const code = Array.from(document.querySelectorAll('#mafa-inputs .mafa-box'))
+        .map(b => b.value.trim().toUpperCase())
+        .join('');
+      if (code.length !== 5) {
+        showToast('Enter all 5 characters');
+        return;
+      }
+      const acc = state.accounts.find(a => a.mafa === code);
+      if (!acc) {
+        showToast('Invalid activation code');
+        return;
+      }
+      if (acc.endDate < todayISO(0)) {
+        showToast('This account has expired');
+        return;
+      }
+      activatingAccountId = acc.id;
+      document.getElementById('activate-account-banner').textContent =
+        `Account: ${acc.name}  •  Username: ${acc.username}`;
+      document.getElementById('act-pass').value = '';
+      document.getElementById('act-pass-confirm').value = '';
+      switchScreen('screen-activate-2');
+    }
+
+    async function completeActivation(e) {
+      e.preventDefault();
+      const p1 = document.getElementById('act-pass').value;
+      const p2 = document.getElementById('act-pass-confirm').value;
+      if (p1 !== p2) {
+        showToast('Passwords do not match');
+        return;
+      }
+      const acc = state.accounts.find(a => a.id === activatingAccountId);
+      if (!acc) return;
+      const cred = await hashPassword(p1);
+      acc.passHash = cred.hash;
+      acc.passSalt = cred.salt;
+      acc.status = 'active';
+      addSysLog(`Account ${acc.name} (@${acc.username}) activated.`);
+      saveState();
+      currentAccountId = acc.id;
+      cart = [];
+      showToast('Account activated!');
+      navigateTab('screen-home');
+    }
+
+    async function handleUserLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const acc = state.accounts.find(a => a.username === username);
+      if (!acc) {
+        showToast('Account not found');
+        return;
+      }
+      if (acc.status === 'pending' || !acc.passHash) {
+        showToast('Please activate your account first');
+        return;
+      }
+      if (acc.status === 'suspended') {
+        showToast('Account is suspended');
+        return;
+      }
+      if (acc.endDate < todayISO(0)) {
+        showToast('Account validity has expired');
+        return;
+      }
+      const check = await hashPassword(password, acc.passSalt);
+      if (check.hash !== acc.passHash) {
+        showToast('Incorrect password');
+        return;
+      }
+      currentAccountId = acc.id;
+      cart = [];
+      document.getElementById('login-password').value = '';
+      navigateTab('screen-home');
+    }
+
+    function logout() {
+      currentAccountId = null;
+      cart = [];
+      switchScreen('screen-login');
+    }
+
+    function getAccount() {
+      return state.accounts.find(a => a.id === currentAccountId);
+    }
+
+    /* ==================== ACCOUNT HUB RENDERING ==================== */
+    function renderAccountHub() {
+      const acc = getAccount();
+      if (!acc) return;
+      document.getElementById('home-account-name').textContent = acc.name;
+      document.getElementById('home-account-dates').textContent = `Valid until ${acc.endDate}`;
+
+      renderHome(acc);
+      renderPOS(acc);
+      renderLogs(acc);
+      renderManage(acc);
+    }
+
+    function saleTotals(sale) {
+      let gross = 0;
+      let cogs = 0;
+      let lineDiscounts = 0;
+      sale.items.forEach(it => {
+        gross += it.price * it.qty;
+        cogs += it.cost * it.qty;
+        lineDiscounts += (it.lineDiscount || 0);
+      });
+      const totalDiscount = roundSAR(lineDiscounts + (sale.discount || 0));
+      const net = roundSAR(Math.max(0, gross - totalDiscount));
+      return { gross: roundSAR(gross), cogs: roundSAR(cogs), discount: totalDiscount, net };
+    }
+
+    function renderHome(acc) {
+      let gross = 0, discounts = 0, revenue = 0, cogs = 0;
+      const prodStats = {};
+
+      acc.sales.forEach(s => {
+        const t = saleTotals(s);
+        gross += t.gross;
+        discounts += t.discount;
+        revenue += t.net;
+        cogs += t.cogs;
+        s.items.forEach(it => {
+          if (!prodStats[it.name]) prodStats[it.name] = { qty: 0, rev: 0 };
+          prodStats[it.name].qty += it.qty;
+          prodStats[it.name].rev += Math.max(0, it.price * it.qty - (it.lineDiscount || 0));
+        });
+      });
+
+      const opex = roundSAR(acc.expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0));
+      const totalExpenses = roundSAR(cogs + opex);
+      const profit = roundSAR(revenue - totalExpenses);
+
+      document.getElementById('kpi-profit').textContent = fmtSAR(profit);
+      document.getElementById('kpi-profit').style.color = profit >= 0 ? '#34d399' : '#f87171';
+      document.getElementById('kpi-revenue').textContent = fmtSAR(revenue);
+      document.getElementById('kpi-expenses').textContent = fmtSAR(totalExpenses);
+      document.getElementById('kpi-orders').textContent = acc.sales.length;
+
+      document.getElementById('sum-gross').textContent = fmtSAR(gross);
+      document.getElementById('sum-discounts').textContent = fmtSAR(discounts);
+      document.getElementById('sum-cogs').textContent = fmtSAR(cogs);
+      document.getElementById('sum-opex').textContent = fmtSAR(opex);
+
+      const analyticsEl = document.getElementById('analytics-products');
+      const ranked = Object.entries(prodStats).sort((a, b) => b[1].rev - a[1].rev);
+      if (!ranked.length) {
+        analyticsEl.innerHTML = '<div style="font-size:13px; color:var(--muted);">No sales yet. Ring up orders in POS to see product analytics.</div>';
+      } else {
+        const maxRev = ranked[0][1].rev || 1;
+        analyticsEl.innerHTML = ranked.map(([name, st]) => `
+          <div style="margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px;">
+              <strong>${escapeHTML(name)} (${st.qty} sold)</strong>
+              <span>${fmtSAR(st.rev)}</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round((st.rev / maxRev) * 100)}%"></div></div>
+          </div>
+        `).join('');
+      }
+    }
+
+    /* ==================== POS & FLEXIBLE DISCOUNTS ==================== */
+    function renderPOS(acc) {
+      const grid = document.getElementById('pos-product-grid');
+      if (!acc.products.length) {
+        grid.innerHTML = '<div class="card" style="grid-column:1/-1; text-align:center; color:var(--muted);">No products yet. Add products in <strong>Management</strong>.</div>';
+      } else {
+        grid.innerHTML = acc.products.map(p => `
+          <button type="button" class="prod-tile" onclick="addToCart('${p.id}')">
+            <div style="font-weight:800; font-size:14px;">${escapeHTML(p.name)}</div>
+            <div style="font-size:11px; color:var(--muted); margin:2px 0 6px;">${escapeHTML(p.notes || '')}</div>
+            <div style="font-weight:800; color:var(--primary); font-size:14px;">${fmtSAR(p.price)}</div>
+          </button>
+        `).join('');
+      }
+      renderCart();
+    }
+
+    function addToCart(prodId) {
+      const acc = getAccount();
+      const prod = acc.products.find(p => p.id === prodId);
+      if (!prod) return;
+      const existing = cart.find(c => c.prodId === prodId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          prodId: prod.id,
+          name: prod.name,
+          cost: prod.cost,
+          price: prod.price,
+          qty: 1,
+          lineDiscount: 0,
+          note: ''
+        });
+      }
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      document.getElementById('pos-discount-val').value = 0;
+      document.getElementById('pos-order-note').value = '';
+      document.getElementById('pos-cash-tendered').value = '';
+      renderCart();
+    }
+
+    function setDiscountMode(mode) {
+      discountMode = mode;
+      document.getElementById('disc-mode-pct').classList.toggle('active', mode === 'pct');
+      document.getElementById('disc-mode-sar').classList.toggle('active', mode === 'sar');
+      renderCart();
+    }
+
+    function quickDiscount(val) {
+      document.getElementById('pos-discount-val').value = val;
+      renderCart();
+    }
+
+    function renderCart() {
+      const listEl = document.getElementById('pos-cart-list');
+      const totalItems = cart.reduce((s, c) => s + c.qty, 0);
+      document.getElementById('cart-count-badge').textContent = `${totalItems} item${totalItems === 1 ? '' : 's'}`;
+
+      if (!cart.length) {
+        listEl.innerHTML = '<div style="font-size:13px; color:var(--muted); padding:8px 0;">Cart is empty. Tap any product above.</div>';
+      } else {
+        listEl.innerHTML = cart.map(item => {
+          const lineTotal = roundSAR(Math.max(0, item.price * item.qty - (item.lineDiscount || 0)));
+          return `
+            <div class="list-row">
+              <div style="flex:1; cursor:pointer;" onclick="openCartItemModal('${item.prodId}')">
+                <div style="font-weight:700; font-size:14px;">${escapeHTML(item.name)} × ${item.qty}</div>
+                <div style="font-size:11px; color:var(--muted);">
+                  ${fmtSAR(item.price)} each${item.lineDiscount > 0 ? ` • -${fmtSAR(item.lineDiscount)} disc` : ''}${item.note ? ` • ${escapeHTML(item.note)}` : ''}
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <strong style="font-size:13px;">${fmtSAR(lineTotal)}</strong>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openCartItemModal('${item.prodId}')">Edit</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const subtotal = roundSAR(cart.reduce((s, c) => s + Math.max(0, c.price * c.qty - (c.lineDiscount || 0)), 0));
+      let rawDisc = Math.max(0, Number(document.getElementById('pos-discount-val').value || 0));
+      let orderDisc = discountMode === 'pct'
+        ? roundSAR(subtotal * (Math.min(100, rawDisc) / 100))
+        : roundSAR(Math.min(subtotal, rawDisc));
+      const total = roundSAR(Math.max(0, subtotal - orderDisc));
+
+      document.getElementById('pos-subtotal').textContent = fmtSAR(subtotal);
+      document.getElementById('pos-discount-display').textContent = '-' + fmtSAR(orderDisc);
+      document.getElementById('pos-total').textContent = fmtSAR(total);
+
+      const method = document.getElementById('pos-pay-method').value;
+      const isCash = method === 'Cash';
+      document.getElementById('cash-tender-wrap').style.display = isCash ? 'block' : 'none';
+      const tendered = Number(document.getElementById('pos-cash-tendered').value || 0);
+      const changeRow = document.getElementById('pos-change-row');
+      if (isCash && tendered > 0) {
+        changeRow.style.display = 'flex';
+        document.getElementById('pos-change-display').textContent = fmtSAR(Math.max(0, tendered - total));
+      } else {
+        changeRow.style.display = 'none';
+      }
+    }
+
+    function openCartItemModal(prodId) {
+      const item = cart.find(c => c.prodId === prodId);
+      if (!item) return;
+      document.getElementById('cart-item-modal-title').textContent = item.name;
+      document.getElementById('edit-cart-prod-id').value = prodId;
+      document.getElementById('edit-cart-qty').value = item.qty;
+      document.getElementById('edit-cart-disc').value = item.lineDiscount || 0;
+      document.getElementById('edit-cart-note').value = item.note || '';
+      openModal('modal-cart-item');
+    }
+
+    function saveCartItemEdit(e) {
+      e.preventDefault();
+      const prodId = document.getElementById('edit-cart-prod-id').value;
+      const item = cart.find(c => c.prodId === prodId);
+      if (!item) return;
+      item.qty = Math.max(1, parseInt(document.getElementById('edit-cart-qty').value, 10) || 1);
+      item.lineDiscount = roundSAR(Math.min(item.price * item.qty, Math.max(0, Number(document.getElementById('edit-cart-disc').value || 0))));
+      item.note = document.getElementById('edit-cart-note').value.trim();
+      closeModal('modal-cart-item');
+      renderCart();
+    }
+
+    function deleteCurrentCartItem() {
+      const prodId = document.getElementById('edit-cart-prod-id').value;
+      cart = cart.filter(c => c.prodId !== prodId);
+      closeModal('modal-cart-item');
+      renderCart();
+      showToast('Item removed from cart');
+    }
+
+    function completeSale() {
+      if (!cart.length) {
+        showToast('Add at least one product first');
+        return;
+      }
+      const acc = getAccount();
+      const subtotal = roundSAR(cart.reduce((s, c) => s + Math.max(0, c.price * c.qty - (c.lineDiscount || 0)), 0));
+      let rawDisc = Math.max(0, Number(document.getElementById('pos-discount-val').value || 0));
+      let orderDisc = discountMode === 'pct'
+        ? roundSAR(subtotal * (Math.min(100, rawDisc) / 100))
+        : roundSAR(Math.min(subtotal, rawDisc));
+
+      acc.sales.unshift({
+        id: 'sale_' + Date.now(),
+        date: nowStamp(),
+        method: document.getElementById('pos-pay-method').value,
+        discount: orderDisc,
+        note: document.getElementById('pos-order-note').value.trim(),
+        items: cart.map(c => ({ ...c }))
+      });
+
+      saveState();
+      clearCart();
+      renderAccountHub();
+      showToast('Sale recorded!');
+    }
+
+    /* ==================== LOGS & EDIT VOUCHERS ==================== */
+    function setLogFilter(filter) {
+      logFilter = filter;
+      ['all', 'sales', 'expenses'].forEach(f => {
+        document.getElementById('log-filter-' + f).classList.toggle('active', f === filter);
+      });
+      renderLogs(getAccount());
+    }
+
+    function renderLogs(acc) {
+      const el = document.getElementById('logs-list');
+      const entries = [];
+
+      if (logFilter === 'all' || logFilter === 'sales') {
+        acc.sales.forEach(s => {
+          const t = saleTotals(s);
+          const summary = s.items.map(i => `${i.name} ×${i.qty}`).join(', ');
+          entries.push({
+            type: 'sale',
+            id: s.id,
+            date: s.date,
+            title: `Sale • ${s.method}`,
+            sub: `${summary}${s.note ? ' — ' + s.note : ''}`,
+            amount: `+${fmtSAR(t.net)}`,
+            color: 'var(--success)'
+          });
+        });
+      }
+      if (logFilter === 'all' || logFilter === 'expenses') {
+        acc.expenses.forEach(ex => {
+          entries.push({
+            type: 'expense',
+            id: ex.id,
+            date: ex.date || '',
+            title: ex.title,
+            sub: ex.notes || 'Operating expense',
+            amount: `-${fmtSAR(ex.amount)}`,
+            color: 'var(--danger)'
+          });
+        });
+      }
+
+      if (!entries.length) {
+        el.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">No records in this view yet.</div>';
+        return;
+      }
+
+      el.innerHTML = entries.map(en => `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div>
+              <div style="font-weight:800; font-size:14px;">${escapeHTML(en.title)}</div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">${escapeHTML(en.sub)}</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:4px;">${escapeHTML(en.date)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:800; color:${en.color}; font-size:14px;">${en.amount}</div>
+              <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="${en.type === 'sale' ? `openSaleModal('${en.id}')` : `openExpenseModal('${en.id}')`}">Edit</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openSaleModal(saleId) {
+      const acc = getAccount();
+      const sale = acc.sales.find(s => s.id === saleId);
+      if (!sale) return;
+      document.getElementById('edit-sale-id').value = sale.id;
+      document.getElementById('edit-sale-discount').value = sale.discount || 0;
+      document.getElementById('edit-sale-method').value = sale.method || 'Cash';
+      document.getElementById('edit-sale-date').value = sale.date || nowStamp();
+      document.getElementById('edit-sale-note').value = sale.note || '';
+
+      document.getElementById('edit-sale-items-box').innerHTML = sale.items.map((it, idx) => `
+        <div class="list-row">
+          <span style="font-size:13px; font-weight:700;">${escapeHTML(it.name)} (${fmtSAR(it.price)})</span>
+          <input type="number" min="1" value="${it.qty}" data-sale-item-idx="${idx}" style="width:76px; margin:0; padding:6px 8px;" />
+        </div>
+      `).join('');
+      openModal('modal-sale');
+    }
+
+    function saveEditedSale(e) {
+      e.preventDefault();
+      const acc = getAccount();
+      const saleId = document.getElementById('edit-sale-id').value;
+      const sale = acc.sales.find(s => s.id === saleId);
+      if (!sale) return;
+
+      document.querySelectorAll('[data-sale-item-idx]').forEach(inp => {
+        const idx = parseInt(inp.dataset.saleItemIdx, 10);
+        sale.items[idx].qty = Math.max(1, parseInt(inp.value, 10) || 1);
+      });
+      sale.discount = roundSAR(Math.max(0, Number(document.getElementById('edit-sale-discount').value || 0)));
+      sale.method = document.getElementById('edit-sale-method').value;
+      sale.date = document.getElementById('edit-sale-date').value.trim();
+      sale.note = document.getElementById('edit-sale-note').value.trim();
+
+      saveState();
+      closeModal('modal-sale');
+      renderAccountHub();
+      showToast('Sales record updated');
+    }
+
+    function deleteCurrentSale() {
+      const acc = getAccount();
+      const saleId = document.getElementById('edit-sale-id').value;
+      if (!confirm('Delete this sales record?')) return;
+      acc.sales = acc.sales.filter(s => s.id !== saleId);
+      saveState();
+      closeModal('modal-sale');
+      renderAccountHub();
+      showToast('Sales record deleted');
+    }
+
+    /* ==================== MANAGEMENT: PRODUCTS & EXPENSES ==================== */
+    function renderManage(acc) {
+      const expEl = document.getElementById('manage-expenses-list');
+      if (!acc.expenses.length) {
+        expEl.innerHTML = '<div style="font-size:13px; color:var(--muted);">No expenses recorded yet.</div>';
+      } else {
+        expEl.innerHTML = acc.expenses.map(ex => `
+          <div class="list-row">
+            <div>
+              <div style="font-weight:700; font-size:14px;">${escapeHTML(ex.title)}</div>
+              <div style="font-size:12px; color:var(--muted);">${escapeHTML(ex.notes || '')}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong style="color:var(--danger); font-size:13px;">${fmtSAR(ex.amount)}</strong>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openExpenseModal('${ex.id}')">Edit</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const prodEl = document.getElementById('manage-products-list');
+      if (!acc.products.length) {
+        prodEl.innerHTML = '<div style="font-size:13px; color:var(--muted);">No products yet. Tap <strong>+ Product</strong> to add your first item.</div>';
+      } else {
+        prodEl.innerHTML = acc.products.map(p => `
+          <div class="list-row">
+            <div>
+              <div style="font-weight:700; font-size:14px;">${escapeHTML(p.name)}</div>
+              <div style="font-size:12px; color:var(--muted);">Cost: ${fmtSAR(p.cost)} • Sell: <strong>${fmtSAR(p.price)}</strong></div>
+              ${p.notes ? `<div style="font-size:11px; color:var(--muted);">${escapeHTML(p.notes)}</div>` : ''}
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openProductModal('${p.id}')">Edit</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openProductModal(id = null) {
+      const isEdit = Boolean(id);
+      document.getElementById('product-modal-title').textContent = isEdit ? 'Edit Product' : 'Add Product';
+      document.getElementById('btn-delete-product').style.display = isEdit ? 'inline-flex' : 'none';
+      document.getElementById('edit-prod-id').value = id || '';
+
+      if (isEdit) {
+        const p = getAccount().products.find(x => x.id === id);
+        document.getElementById('prod-name').value = p.name;
+        document.getElementById('prod-cost').value = p.cost;
+        document.getElementById('prod-price').value = p.price;
+        document.getElementById('prod-notes').value = p.notes || '';
+      } else {
+        document.getElementById('prod-name').value = '';
+        document.getElementById('prod-cost').value = '';
+        document.getElementById('prod-price').value = '';
+        document.getElementById('prod-notes').value = '';
+      }
+      openModal('modal-product');
+    }
+
+    function saveProduct(e) {
+      e.preventDefault();
+      const acc = getAccount();
+      const id = document.getElementById('edit-prod-id').value;
+      const name = document.getElementById('prod-name').value.trim();
+      const cost = roundSAR(Math.max(0, Number(document.getElementById('prod-cost').value)));
+      const price = roundSAR(Math.max(0, Number(document.getElementById('prod-price').value)));
+      const notes = document.getElementById('prod-notes').value.trim();
+
+      if (id) {
+        const p = acc.products.find(x => x.id === id);
+        Object.assign(p, { name, cost, price, notes });
+        showToast('Product updated');
+      } else {
+        acc.products.unshift({ id: 'p_' + Date.now(), name, cost, price, notes });
+        showToast('Product added');
+      }
+      saveState();
+      closeModal('modal-product');
+      renderAccountHub();
+    }
+
+    function deleteCurrentProduct() {
+      const acc = getAccount();
+      const id = document.getElementById('edit-prod-id').value;
+      if (!confirm('Delete this product?')) return;
+      acc.products = acc.products.filter(p => p.id !== id);
+      cart = cart.filter(c => c.prodId !== id);
+      saveState();
+      closeModal('modal-product');
+      renderAccountHub();
+      showToast('Product deleted');
+    }
+
+    function quickAddExpense(title, amount, notes) {
+      const acc = getAccount();
+      acc.expenses.unshift({
+        id: 'e_' + Date.now(),
+        title,
+        amount: roundSAR(amount),
+        notes,
+        date: nowStamp()
+      });
+      saveState();
+      renderAccountHub();
+      showToast(`Added ${title} (${fmtSAR(amount)})`);
+    }
+
+    function presetExpenseModal(title, amount) {
+      document.getElementById('exp-title').value = title;
+      document.getElementById('exp-amount').value = amount;
+    }
+
+    function openExpenseModal(id = null) {
+      const isEdit = Boolean(id);
+      document.getElementById('expense-modal-title').textContent = isEdit ? 'Edit Expense' : 'Add Expense';
+      document.getElementById('btn-delete-expense').style.display = isEdit ? 'inline-flex' : 'none';
+      document.getElementById('edit-exp-id').value = id || '';
+
+      if (isEdit) {
+        const ex = getAccount().expenses.find(x => x.id === id);
+        document.getElementById('exp-title').value = ex.title;
+        document.getElementById('exp-amount').value = ex.amount;
+        document.getElementById('exp-notes').value = ex.notes || '';
+      } else {
+        document.getElementById('exp-title').value = '';
+        document.getElementById('exp-amount').value = '';
+        document.getElementById('exp-notes').value = '';
+      }
+      openModal('modal-expense');
+    }
+
+    function saveExpense(e) {
+      e.preventDefault();
+      const acc = getAccount();
+      const id = document.getElementById('edit-exp-id').value;
+      const title = document.getElementById('exp-title').value.trim();
+      const amount = roundSAR(Math.max(0.01, Number(document.getElementById('exp-amount').value)));
+      const notes = document.getElementById('exp-notes').value.trim();
+
+      if (id) {
+        const ex = acc.expenses.find(x => x.id === id);
+        Object.assign(ex, { title, amount, notes });
+        showToast('Expense updated');
+      } else {
+        acc.expenses.unshift({ id: 'e_' + Date.now(), title, amount, notes, date: nowStamp() });
+        showToast('Expense added');
+      }
+      saveState();
+      closeModal('modal-expense');
+      renderAccountHub();
+    }
+
+    function deleteCurrentExpense() {
+      const acc = getAccount();
+      const id = document.getElementById('edit-exp-id').value;
+      if (!confirm('Delete this expense?')) return;
+      acc.expenses = acc.expenses.filter(ex => ex.id !== id);
+      saveState();
+      closeModal('modal-expense');
+      renderAccountHub();
+      showToast('Expense deleted');
+    }
+  </script>
+</body>
+</html>
