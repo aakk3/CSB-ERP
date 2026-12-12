@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#146C5A">
+<title>Order · CSB</title>
+<script>
+/* Same Supabase project as the restaurant app (csb-erp-pos.html). Only the public (anon) key — never the service_role key. */
+window.CSB_CLOUD = { url: 'https://esbpqlxidcstfjoqkugc.supabase.co', anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzYnBxbHhpZGNzdGZqb3FrdWdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2Mzg1MzQsImV4cCI6MjExMjIxNDUzNH0.pWv6JB1_JTtntZh_VwC2CbMJYVqRYF8kcOuNWk6DGsQ' };
+if (!/[?&]preview=1/.test(location.search)) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"><\/script>');
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" id="sfFont" href="">
+<style>
+  /* the restaurant's own look comes from the Storefront Designer (index.html) — these are only the starting values */
+  :root{--brand:#146C5A;--brand-d:#0e5245;--brand-soft:#e3efec;--on-brand:#fff;--accent:#F4A51C;--on-accent:#1d1a12;
+        --bg:#f4f5f3;--surface:#fff;--surface2:#eef0ed;--ink:#17201d;--muted:#5f6b67;--line:#e1e5e2;--ok:#2b8a3e;--bad:#c92a2a;
+        --ff:"Plus Jakarta Sans","IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Geeza Pro",Tahoma,sans-serif;--ffh:var(--ff);--r:18px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  html{scroll-behavior:auto}
+  body{font:16px/1.45 var(--ff);background:var(--bg);color:var(--ink);min-height:100vh}
+  button,input,select{font:inherit;color:inherit}
+  [hidden]{display:none!important}
+  button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  button:active{transform:scale(.97)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  input,select,textarea{font-size:16px}
+  .msg{min-height:80vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px}
+
+  /* ---------- hero ---------- */
+  .hero{background:var(--surface);position:relative}
+  .cover{height:clamp(150px,36vw,290px);background:var(--brand) center/cover no-repeat;position:relative}
+  .cover.plain{background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.16) 1.2px,transparent 0),linear-gradient(135deg,var(--brand),var(--brand-d));background-size:18px 18px,auto}
+  .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.28) 0,transparent 40%,transparent 60%,rgba(0,0,0,.25))}
+  .tools{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;display:flex;gap:8px;z-index:2}
+  .glass{border:0;height:44px;min-width:56px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.92);color:#17201d;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .brandrow{display:flex;gap:14px;align-items:flex-start;padding:0 16px;position:relative;z-index:1}
+  .logo{width:88px;height:88px;flex:none;margin-top:-44px;border-radius:24px;background:var(--surface) center/cover no-repeat;border:4px solid var(--surface);box-shadow:0 6px 20px rgba(0,0,0,.16);display:grid;place-items:center;font:800 36px/1 var(--ffh);color:var(--brand)}
+  .brandrow .t{padding-top:12px;min-width:0}
+  .brandrow h1{font:800 clamp(23px,5.6vw,32px)/1.12 var(--ffh);margin:0;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .tagline{margin:4px 0 0;color:var(--muted);font-size:15px}
+  .info{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px 16px;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border-radius:999px;background:var(--surface2);font-weight:650;font-size:14px;white-space:nowrap}
+  .chip .dot{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+  .chip.shut{background:#fff0f0;color:var(--bad)}.chip.shut .dot{background:var(--bad)}
+  .chip select{border:0;background:transparent;font-weight:700;min-height:36px;padding:0 4px;max-width:46vw;-webkit-appearance:none;appearance:none;cursor:pointer}
+  .chip.pick::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);margin-inline-start:2px;opacity:.7}
+  .chip svg{width:16px;height:16px;flex:none}
+  .announce{margin:12px 16px 0;border-radius:14px;background:var(--accent);color:var(--on-accent);padding:12px 16px;font-weight:750;display:flex;gap:10px;align-items:center;line-height:1.3}
+  .announce svg{width:20px;height:20px;flex:none}
+  .shutbox{margin:12px 16px 0;border-radius:14px;background:#fff0f0;color:var(--bad);padding:12px 16px;font-weight:700}
+
+  /* ---------- featured rail ---------- */
+  .feat{padding:20px 0 4px}
+  .h2{font:800 21px/1.2 var(--ffh);margin:0 0 12px;padding:0 16px;letter-spacing:-.01em}
+  .rail{display:flex;gap:12px;overflow-x:auto;padding:0 16px 8px;scroll-padding-inline:16px;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+  .rail::-webkit-scrollbar,.cats::-webkit-scrollbar{display:none}
+  .fcard{flex:0 0 min(64vw,240px);scroll-snap-align:start;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:0;overflow:hidden;text-align:start;display:flex;flex-direction:column;position:relative}
+  .fcard .ph{aspect-ratio:16/10}
+  .fcard .b{padding:10px 12px 12px;display:grid;gap:2px}
+  .fcard .n{font:700 16px/1.25 var(--ffh)}
+  .fcard .p{color:var(--brand);font-weight:800}
+
+  /* ---------- sticky categories ---------- */
+  .cats{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding:10px 16px;scrollbar-width:none;margin-top:14px;transition:box-shadow .2s}
+  .cats.stuck{box-shadow:0 6px 14px -10px rgba(0,0,0,.35);background:var(--surface)}
+  .cats button{flex:none;min-height:46px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:0 18px;font-weight:750;font-size:15px}
+  .cats button.on{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+
+  /* ---------- menu sections & cards ---------- */
+  .sec{padding:16px 0 6px;scroll-margin-top:76px}
+  .items{padding:0 16px;display:grid;gap:12px}
+  .items.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media (min-width:640px){.items.grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}}
+  .item{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;padding:0;text-align:start;display:flex;flex-direction:column;position:relative;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .ph{aspect-ratio:4/3;background:var(--brand-soft) center/cover no-repeat;display:grid;place-items:center;position:relative;color:var(--brand)}
+  .ph svg{width:38%;max-width:72px;height:auto;opacity:.55}
+  .item .b{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+  .item .n{font:700 16px/1.25 var(--ffh)}
+  .d{color:var(--muted);font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+  .tg{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--surface2);color:var(--muted)}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px}
+  .p{color:var(--brand);font-weight:800;font-size:16px;white-space:nowrap}
+  .add{width:44px;height:44px;flex:none;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font-size:24px;font-weight:600;line-height:1}
+  .q{position:absolute;top:10px;inset-inline-start:10px;min-width:32px;height:32px;border-radius:16px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:800;padding:0 9px;box-shadow:0 2px 6px rgba(0,0,0,.2);z-index:1}
+  .best{position:absolute;bottom:8px;inset-inline-start:8px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:800;border-radius:8px;padding:4px 8px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+  .item.out,.fcard.out{cursor:not-allowed}
+  .item.out .ph,.fcard.out .ph{filter:grayscale(1) opacity(.55)}
+  .item.out .add{background:var(--surface2);color:var(--muted)}
+  .soldout{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center;z-index:1}
+  .soldout span{background:var(--ink);color:var(--surface);font-weight:800;padding:6px 14px;border-radius:8px;font-size:14px}
+  /* list view: text first, photo at the end */
+  .items.list{grid-template-columns:1fr}
+  @media (min-width:860px){.items.list{grid-template-columns:1fr 1fr}}
+  .items.list .item{flex-direction:row-reverse;align-items:stretch;min-height:128px}
+  .items.list .ph{aspect-ratio:auto;width:124px;flex:none;margin:10px;border-radius:14px}
+  .items.list .b{padding:14px 4px 12px 14px}
+  [dir=rtl] .items.list .b{padding:14px 14px 12px 4px}
+  /* kiosk tiles: extra-large touch targets */
+  .items.tiles{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+  @media (max-width:560px){.items.tiles{grid-template-columns:1fr 1fr;gap:12px}}
+  .items.tiles .item{border-radius:24px}
+  .items.tiles .n{font-size:21px}.items.tiles .p{font-size:20px}.items.tiles .add{width:56px;height:56px;font-size:30px}
+  .items.tiles .b{padding:14px 16px 16px;gap:5px}
+  .legal{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 150px}
+
+  /* ---------- view-cart bar ---------- */
+  .bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:6;pointer-events:none}
+  .bar button{pointer-events:auto;width:100%;max-width:640px;margin:0 auto;border:0;border-radius:18px;background:var(--brand);color:var(--on-brand);font-weight:800;font-size:18px;min-height:62px;padding:0 18px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 24px -8px rgba(0,0,0,.45)}
+  .bar .cnt{min-width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:16px}
+  .bar .lbl{flex:1;text-align:start}
+
+  /* ---------- sheets ---------- */
+  .sheet{position:fixed;inset:0;background:rgba(10,14,12,.5);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+  .sheet .in{background:var(--surface);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:24px 24px 0 0;position:relative;display:flex;flex-direction:column;overscroll-behavior:contain}
+  .sheet.anim{animation:fade .18s ease-out}.sheet.anim .in{animation:up .26s cubic-bezier(.2,.8,.2,1)}
+  @keyframes fade{from{background:rgba(10,14,12,0)}}
+  @keyframes up{from{transform:translateY(100%)}}
+  @keyframes side{from{transform:translateX(100%)}}
+  @keyframes sideR{from{transform:translateX(-100%)}}
+  @media (min-width:760px){ .sheet.mod{align-items:center} .sheet.mod .in{border-radius:24px;max-height:90vh} }
+  @media (min-width:900px){ .sheet.cart{justify-content:flex-end;align-items:stretch} .sheet.cart .in{max-width:460px;max-height:none;height:100%;border-radius:0}
+    .sheet.cart.anim .in{animation:side .28s cubic-bezier(.2,.8,.2,1)} [dir=rtl] .sheet.cart{justify-content:flex-start} [dir=rtl] .sheet.cart.anim .in{animation-name:sideR} }
+  .kiosk .sheet{align-items:center}.kiosk .sheet .in{border-radius:24px;max-width:720px}
+  .shd{display:flex;align-items:center;gap:12px;padding:18px 18px 8px;position:sticky;top:0;background:var(--surface);z-index:2}
+  .shd h2{margin:0;font:800 23px/1.2 var(--ffh);flex:1}
+  .x{width:46px;height:46px;border-radius:50%;border:0;background:var(--surface2);font-size:22px;line-height:1;flex:none}
+  .sbody{padding:0 18px 12px}
+  .sfoot{position:sticky;bottom:0;background:var(--surface);padding:12px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line);margin-top:auto}
+  .mimg{aspect-ratio:16/9;background:var(--brand-soft) center/cover no-repeat;margin:0 18px 6px;border-radius:18px}
+  .mdesc{color:var(--muted);margin:2px 0 8px}
+  .grp{border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin:12px 0}
+  .grp h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .badge{font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;background:var(--surface2);color:var(--muted);white-space:nowrap}
+  .badge.req{background:var(--brand);color:var(--on-brand)}.badge.got{background:#ebfbee;color:var(--ok)}
+  .opt{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 8px;border-radius:12px;cursor:pointer;font-weight:600}
+  .opt input{width:24px;height:24px;flex:none;accent-color:var(--brand)}
+  .opt.on{background:var(--brand-soft)}.opt.so{opacity:.5;cursor:not-allowed}.opt .pr{margin-inline-start:auto;color:var(--muted);font-weight:700;white-space:nowrap}
+  .mrow{display:flex;gap:12px;align-items:center}
+  .qty{display:flex;align-items:center;gap:10px}
+  .qty button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:22px;font-weight:700}
+  .qty strong{min-width:22px;text-align:center;font-size:18px}
+  .go{width:100%;border:0;border-radius:16px;background:var(--brand);color:var(--on-brand);font-weight:800;font-size:18px;min-height:60px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .go.c{justify-content:center}
+  .go:disabled{opacity:.45;cursor:not-allowed}
+  .line{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .line .nm{flex:1;min-width:0}
+  .line .nm input{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;background:var(--surface);min-height:44px}
+  .mods{font-size:13px;color:var(--muted);margin-top:2px}
+  .stitle{font-weight:800;font-size:15px;margin:18px 0 8px;color:var(--ink)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .seg button,.paybtn{border:2px solid var(--line);background:var(--surface);border-radius:14px;min-height:58px;padding:8px 12px;font-weight:800;font-size:16px}
+  .seg button.on,.paybtn.on{border-color:var(--brand);background:var(--brand-soft);color:var(--ink)}
+  .typechip{display:flex;align-items:center;gap:10px;border:2px solid var(--brand);background:var(--brand-soft);border-radius:14px;min-height:58px;padding:8px 14px;font-weight:800}
+  .pays{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .paybtn{display:flex;align-items:center;justify-content:center;gap:8px}
+  .paybtn .wm{font-weight:900;letter-spacing:-.02em}
+  .paybtn .wm.mada{font-family:Arial,Helvetica,sans-serif;font-weight:900;text-transform:lowercase}
+  .fld{display:block;margin:10px 0;font-weight:600;font-size:14px;color:var(--muted)}
+  .fld input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:4px;min-height:48px;background:var(--surface);color:var(--ink)}
+  .row2{display:flex;gap:8px;align-items:flex-end}.row2 .fld{flex:1;margin:6px 0}
+  .row2 button{border:1px solid var(--line);background:var(--surface);border-radius:12px;min-height:48px;padding:0 16px;font-weight:750;margin-bottom:6px}
+  .loy{background:#ebfbee;color:#173d22;border-radius:12px;padding:10px 12px;margin:6px 0;font-size:15px}.loy select{width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1px solid var(--line);font:inherit;min-height:46px}
+  .tot{display:flex;justify-content:space-between;padding:3px 0}
+  .tot.big{font-size:20px;font-weight:800;padding:6px 0 10px}
+  .disc{color:var(--ok);font-weight:700}
+  .muted{color:var(--muted)}.small{font-size:13px}
+  .err{color:var(--bad);font-weight:650;margin:4px 0 8px}
+  .err:empty{display:none}
+  .ghost{width:100%;border:0;background:none;color:var(--muted);min-height:48px}
+  /* ---------- order placed ---------- */
+  .done{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+  .done .card{background:var(--surface);border-radius:26px;padding:26px 22px;max-width:460px;width:100%;box-shadow:0 10px 30px -12px rgba(0,0,0,.25);border-top:8px solid var(--brand)}
+  .done .dl{width:64px;height:64px;border-radius:18px;margin:0 auto 8px;background:var(--brand-soft) center/cover no-repeat;display:grid;place-items:center;font:800 26px var(--ffh);color:var(--brand)}
+  .done .no{font:900 88px/1 var(--ffh);margin:6px 0 10px;color:var(--brand)}
+  .done .pay{font-size:21px;font-weight:800;margin:14px 0 4px}
+  .pill{display:inline-block;border-radius:999px;padding:7px 15px;font-weight:750;background:var(--surface2);color:var(--ink)}
+  .pill.ok{background:#ebfbee;color:var(--ok)}
+  .hint{margin-top:10px;background:var(--surface2);border-radius:12px;padding:10px 12px;font-size:15px}
+  /* ---------- kiosk staff exit ---------- */
+  .exit{position:fixed;top:0;inset-inline-start:0;width:60px;height:60px;z-index:20;opacity:0}
+  .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .pinpad button{min-height:60px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:22px;font-weight:700}
+  .dots{display:flex;justify-content:center;gap:10px;margin:12px 0}.dots span{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink)}.dots span.f{background:var(--ink)}
+  #pinSheet .in{padding:18px}
+  [dir=rtl] .bar .tt,[dir=rtl] .tot span:last-child,[dir=rtl] .p,[dir=rtl] .go .tt{direction:ltr;unicode-bidi:isolate}
+  /* kiosk: everything a size up */
+  .kiosk{font-size:17px}
+  .kiosk .cats button{min-height:56px;font-size:17px;padding:0 24px}
+  .kiosk .glass{height:52px;font-size:17px}
+  .preview .tools .glass{pointer-events:auto}
+  @media (prefers-reduced-motion:reduce){.sheet.anim,.sheet.anim .in{animation:none}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div id="root"><div class="msg">Loading…</div></div>
+<button class="exit" id="exitBtn" hidden aria-label="Staff"></button>
+<script>
+(() => {
+const Q = new URLSearchParams(location.search), T = Q.get('t'), B = Q.get('b'), K = Q.get('k'), PREVIEW = Q.get('preview') === '1';
+let MODE = Q.get('m') || 'online', TABLE = Q.get('tbl') || '';
+const CFG = window.CSB_CLOUD || {}, $ = s => document.querySelector(s), root = $('#root');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let LANG = (() => { try { return localStorage.getItem('csb-order-lang') || ((navigator.language || '').startsWith('ar') ? 'ar' : 'en'); } catch(e){ return 'en'; } })();
+const TX = {
+  en:{lang:'عربي', loading:'Loading the menu…', all:'All', view:'View cart', cart:'Your order', empty:'Your order is empty.', note:'Note (e.g. no onion)', sub:'Total incl. VAT', vatInc:'Includes VAT', place:'Place order — pay at the counter',
+      eat:'Eat here', take:'Take away', table:'Table', name:'Your name', phone:'Mobile number (optional)', needName:'Please enter your name.', soldOut:'Sold out', back:'Back to menu', placing:'Sending…',
+      yourNo:'Your order number', payAt:'Please pay {x} at the counter', within:'within {m} minutes, or the order is cancelled.', waiting:'Waiting for payment', paid:'Paid — being prepared', ready:'Ready — please collect',
+      expired:'This order was not paid in time and was cancelled.', newOrder:'Start a new order', gone:'Sorry, these items just sold out:', closed:'Ordering is closed', prices:'Prices include {v}% VAT',
+      choose:'Choose', required:'Required', optional:'Optional', upTo:'Up to {n}', notes:'Kitchen notes', addItem:'Add to order', missing:'Please choose: {g}',
+      promo:'Promo code', apply:'Apply', remove:'Remove', promoOk:'Promo {c} applied', promoBad:{unknown:'This promo code is not valid.', inactive:'This promo code is not active.', expired:'This promo code has expired.', min:'This code needs an order of at least {m}.', used_up:'This promo code has been fully used.'},
+      loyPhone:'Mobile number for loyalty points (optional)', check:'Check points', points:'{p} points', worth:'worth {x}', redeem:'Use my points', noRedeem:'Do not use points now', needPts:'You need {n} points to get a reward.',
+      phoneBad:'Please enter a Saudi mobile number like 05X XXX XXXX.', loyBad:{not_enough:'Not enough points.', too_much:'Those points are worth more than this order.', amount:'Points can be used in blocks only.'},
+      discount:'Discount', earn:'You will earn about {p} points when you pay.', willUse:'Using {p} points (−{x})', newMember:'New member — you start earning points with this order.',
+      staff:'Staff: enter a manager PIN to leave kiosk mode', pinBad:'PIN not recognised.', pinRole:'Only a manager or the owner can leave kiosk mode.', pinNoLogin:'This device is not signed in to the restaurant.', cancel:'Cancel', items:'items', item1:'item', tbl:'Table {n}',
+      open:'Open', shut:'Closed', closesAt:'Closes {t}', opensAt:'Opens {t}', prep:'{a}–{b} min', popular:'Popular', best:'Best seller', kcal:'{n} kcal', contains:'Contains: {a}',
+      orderType:'Order type', dineIn:'Dine-in', pickup:'Pickup', kioskT:'Kiosk order', yourDetails:'Your details', payHow:'How will you pay?', payNote:'You pay at the counter when you collect. Nothing is charged on this page.',
+      apple:'Apple Pay', mada:'mada', card:'Card', counter:'At the counter', closedNow:'We are closed right now. {o}', branch:'Branch', previewOff:'Preview — ordering is off here', close:'Close', qty:'Quantity', add:'Add',
+      hint_apple:'Apple Pay is accepted — hold your phone or watch near the card machine.', hint_mada:'mada is accepted — tap or insert your card at the counter.', hint_card:'Visa and Mastercard are accepted at the counter.', hint_counter:'Pay with cash or card at the counter.', menu:'Menu',
+      online:'Pay online now', onlineSub:'mada · Apple Pay · card', payNoteOnline:'You pay now on this page. The payment goes to the restaurant through Moyasar, and your order goes to the kitchen as soon as it is paid.',
+      placePay:'Continue to payment', payNow:'Pay {x} now to send your order to the kitchen.', payBack:'Pay at the counter instead', paidOnline:'Paid online — being prepared',
+      payFailed:'The payment did not go through{m}. Try again, or pay at the counter.', confirming:'Confirming your payment…', payLoadErr:'The payment form could not load. Check your connection, or pay at the counter.',
+      payLeft:'Time left to pay:', paidRef:'Payment reference {r}', lateRefund:'Your payment arrived after the order was cancelled. Show this reference at the counter for a refund: {r}'},
+  ar:{lang:'EN', loading:'جارٍ تحميل القائمة…', all:'الكل', view:'عرض السلة', cart:'طلبك', empty:'طلبك فارغ.', note:'ملاحظة (مثال: بدون بصل)', sub:'الإجمالي شامل الضريبة', vatInc:'شامل الضريبة', place:'أرسل الطلب — الدفع عند الكاشير',
+      eat:'محلي', take:'سفري', table:'طاولة', name:'الاسم', phone:'رقم الجوال (اختياري)', needName:'فضلاً اكتب اسمك.', soldOut:'نفدت الكمية', back:'العودة للقائمة', placing:'جارٍ الإرسال…',
+      yourNo:'رقم طلبك', payAt:'فضلاً ادفع {x} عند الكاشير', within:'خلال {m} دقيقة وإلا يُلغى الطلب.', waiting:'بانتظار الدفع', paid:'تم الدفع — قيد التحضير', ready:'جاهز — تفضل بالاستلام',
+      expired:'لم يُدفع الطلب في الوقت المحدد فتم إلغاؤه.', newOrder:'طلب جديد', gone:'عذرًا، نفدت هذه الأصناف للتو:', closed:'الطلب مغلق', prices:'الأسعار شاملة ضريبة القيمة المضافة {v}٪',
+      choose:'اختر', required:'إلزامي', optional:'اختياري', upTo:'حتى {n}', notes:'ملاحظات للمطبخ', addItem:'أضف للطلب', missing:'فضلاً اختر: {g}',
+      promo:'كود الخصم', apply:'تطبيق', remove:'إزالة', promoOk:'تم تطبيق الكود {c}', promoBad:{unknown:'كود الخصم غير صحيح.', inactive:'كود الخصم غير مفعّل.', expired:'انتهت صلاحية كود الخصم.', min:'هذا الكود يتطلب طلبًا لا يقل عن {m}.', used_up:'تم استخدام كود الخصم بالكامل.'},
+      loyPhone:'رقم الجوال لنقاط الولاء (اختياري)', check:'عرض النقاط', points:'{p} نقطة', worth:'قيمتها {x}', redeem:'استخدم نقاطي', noRedeem:'لا أريد استخدام النقاط الآن', needPts:'تحتاج {n} نقطة للحصول على مكافأة.',
+      phoneBad:'فضلاً اكتب رقم جوال سعودي مثل 05X XXX XXXX.', loyBad:{not_enough:'النقاط غير كافية.', too_much:'قيمة النقاط أكبر من قيمة الطلب.', amount:'تُستخدم النقاط على دفعات فقط.'},
+      discount:'خصم', earn:'ستكسب تقريبًا {p} نقطة عند الدفع.', willUse:'استخدام {p} نقطة (−{x})', newMember:'عضو جديد — تبدأ بجمع النقاط مع هذا الطلب.',
+      staff:'للموظفين: أدخل رمز المدير للخروج من وضع الكشك', pinBad:'الرمز غير صحيح.', pinRole:'فقط المدير أو المالك يمكنه الخروج من وضع الكشك.', pinNoLogin:'هذا الجهاز غير مسجل في المطعم.', cancel:'إلغاء', items:'أصناف', item1:'صنف', tbl:'طاولة {n}',
+      open:'مفتوح', shut:'مغلق', closesAt:'يغلق {t}', opensAt:'يفتح {t}', prep:'{a}–{b} دقيقة', popular:'الأكثر طلبًا', best:'الأكثر مبيعًا', kcal:'{n} سعرة', contains:'يحتوي على: {a}',
+      orderType:'نوع الطلب', dineIn:'محلي', pickup:'استلام من الفرع', kioskT:'طلب من الكشك', yourDetails:'بياناتك', payHow:'كيف ستدفع؟', payNote:'الدفع عند الكاشير عند الاستلام. لا يتم خصم أي مبلغ من هذه الصفحة.',
+      apple:'Apple Pay', mada:'مدى', card:'بطاقة', counter:'عند الكاشير', closedNow:'المطعم مغلق الآن. {o}', branch:'الفرع', previewOff:'معاينة — الطلب متوقف هنا', close:'إغلاق', qty:'الكمية', add:'أضف',
+      hint_apple:'نقبل Apple Pay — قرّب جوالك أو ساعتك من جهاز الدفع.', hint_mada:'نقبل مدى — اضغط أو أدخل بطاقتك عند الكاشير.', hint_card:'نقبل فيزا وماستركارد عند الكاشير.', hint_counter:'ادفع نقدًا أو بالبطاقة عند الكاشير.', menu:'القائمة',
+      online:'ادفع الآن إلكترونيًا', onlineSub:'مدى · Apple Pay · بطاقة', payNoteOnline:'تدفع الآن من هذه الصفحة. يصل المبلغ إلى المطعم عبر ميسّر، ويُرسل طلبك إلى المطبخ فور الدفع.',
+      placePay:'المتابعة إلى الدفع', payNow:'ادفع {x} الآن ليُرسل طلبك إلى المطبخ.', payBack:'أفضّل الدفع عند الكاشير', paidOnline:'تم الدفع إلكترونيًا — قيد التحضير',
+      payFailed:'لم تتم عملية الدفع{m}. حاول مرة أخرى أو ادفع عند الكاشير.', confirming:'جارٍ تأكيد الدفع…', payLoadErr:'تعذّر تحميل نموذج الدفع. تحقق من الاتصال، أو ادفع عند الكاشير.',
+      payLeft:'الوقت المتبقي للدفع:', paidRef:'مرجع الدفع {r}', lateRefund:'وصل دفعك بعد إلغاء الطلب. أظهر هذا المرجع عند الكاشير لاسترداد المبلغ: {r}'}
+};
+const L = (k, v = {}) => (TX[LANG][k] || TX.en[k] || k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const LS = (k, sub, v = {}) => ((TX[LANG][k] || {})[sub] || (TX.en[k] || {})[sub] || sub).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const CAT_AR = {Burgers:'برجر', Chicken:'دجاج', Sides:'أطباق جانبية', Drinks:'مشروبات', Desserts:'حلويات', Breakfast:'فطور', Meals:'وجبات', Coffee:'قهوة', Sandwiches:'ساندويتشات', Salads:'سلطات', Pizza:'بيتزا', Combos:'كومبو'};
+const ALG = {gluten:['Gluten','غلوتين'], dairy:['Milk','حليب'], egg:['Egg','بيض'], nuts:['Nuts','مكسرات'], peanut:['Peanut','فول سوداني'], sesame:['Sesame','سمسم'], soy:['Soy','صويا'], fish:['Fish','سمك'], shellfish:['Shellfish','قشريات'], mustard:['Mustard','خردل'], celery:['Celery','كرفس']};
+/* Storefront defaults — keep in step with SF_DEF in index.html */
+const SF_DEF = {logo:'', cover:'', primary:'#146C5A', accent:'#F4A51C', bg:'light', font:'sans', layout:'', show:{featured:true, prep:true, desc:true, soldOut:true},
+  tagline:{en:'', ar:''}, announce:{en:'', ar:''}, prepMin:15, prepMax:20, open:'', close:'', tz:'Asia/Riyadh', pay:{online:false, apple:true, mada:true, card:true, counter:true}, cats:[], featured:[]};
+let SF = {theme:{}, items:{}, branches:[], onlinePay:false}, sfAt = 0, payInit = null, payErr = '', payMounted = '', payPref = '', modQty = 1, lastSig = '', lastSheet = '';
+let modFor = null, modSel = new Set(), promo = null, loy = null, redeem = 0, phoneVal = '', nameVal = '';
+let sb = null, M = null, cart = [], cat = 'ALL', eatIn = null, placed = null, busy = false, err = '', statusT = null, idleT = null, menuT = null, pinBuf = '';
+
+function setLang(l){ LANG = l; try { localStorage.setItem('csb-order-lang', l); } catch(e){} document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr'; lastSig = ''; render(); }
+const nm = i => LANG === 'ar' && i.nameAr ? i.nameAr : i.name;
+const catName = c => LANG === 'ar' ? (((SF.items || {})._cats || {})[c] || CAT_AR[c] || c) : c;
+const r2 = n => Math.round((+n + Number.EPSILON) * 100) / 100;
+const show = p => M.priceMode === 'inclusive' ? +p : r2(p * (1 + M.vatRate / 100));        // shelf price always incl. VAT
+const money = n => `${esc(M.currency || 'SAR')} ${(+n).toFixed(2)}`;
+const gross = () => r2(cart.reduce((a, c) => a + c.price * c.qty, 0));
+const promoAmt = g => !promo ? 0 : promo.type === 'pct' ? r2(g * Math.min(100, promo.value) / 100) : r2(Math.min(promo.value, g));
+const loyAmt = () => loy && redeem ? r2(redeem / loy.redeemPoints * loy.redeemValue) : 0;
+function totals(){ const g = gross(), r = M.vatRate / 100, pd = Math.min(g, promoAmt(g)), ld = Math.min(g - pd, loyAmt()), a = r2(g - pd - ld);
+  if (M.priceMode === 'inclusive') return {total:a, vat:r2(a - r2(a / (1 + r))), pd, ld}; const v = r2(a * r); return {total:r2(a + v), vat:v, pd, ld}; }
+async function rpc(fn, args){ try { const {data, error} = await sb.rpc(fn, args); if (error){ const m = String(error.message || ''); const x = m.match(/CSB:([a-z_]+): ([\s\S]*)/); return {error: x ? {code:x[1], message:x[2]} : {code:'net', message:m}}; } return {data}; } catch(e){ return {error:{code:'net', message:String(e.message || e)}}; } }
+
+/* ---------------------------------------------------------------- storefront look */
+const TH = () => { const t = SF.theme || {}; return {...SF_DEF, ...t, show:{...SF_DEF.show, ...(t.show || {})}, pay:{...SF_DEF.pay, ...(t.pay || {})},
+  tagline:{...SF_DEF.tagline, ...(t.tagline || {})}, announce:{...SF_DEF.announce, ...(t.announce || {})}}; };
+const hexOk = h => /^#[0-9a-f]{6}$/i.test(h || '');
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const hex = a => '#' + a.map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return hex(x.map((v, i) => v + (y[i] - v) * k)); };
+const lum = h => { const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const onColor = h => lum(h) > 0.42 ? '#141414' : '#ffffff';
+const BGS = {light:{bg:'#f4f5f3', surface:'#ffffff', surface2:'#eef0ed', ink:'#17201d', muted:'#5f6b67', line:'#e1e5e2'},
+             cream:{bg:'#f7f1e5', surface:'#fffdf8', surface2:'#f1e9da', ink:'#2a2118', muted:'#6f6353', line:'#e8dfcd'},
+             dark:{bg:'#121513', surface:'#1b1f1d', surface2:'#262b28', ink:'#f1f3f0', muted:'#a3aca7', line:'#2f3532'}};
+function applyTheme(){
+  const t = TH(), pr = hexOk(t.primary) ? t.primary : SF_DEF.primary, ac = hexOk(t.accent) ? t.accent : SF_DEF.accent, bg = BGS[t.bg] || BGS.light, s = document.documentElement.style;
+  const dark = t.bg === 'dark';
+  Object.entries({'--brand':pr, '--brand-d':mix(pr, '#000000', .28), '--brand-soft':mix(bg.surface, pr, dark ? .22 : .1), '--on-brand':onColor(pr), '--accent':ac, '--on-accent':onColor(ac),
+    '--bg':bg.bg, '--surface':bg.surface, '--surface2':bg.surface2, '--ink':bg.ink, '--muted':bg.muted, '--line':bg.line}).forEach(([k, v]) => s.setProperty(k, v));
+  const classic = t.font === 'classic';
+  s.setProperty('--ffh', classic ? '"Fraunces","Noto Naskh Arabic",Georgia,"Times New Roman",serif' : 'var(--ff)');
+  const href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;600;700' + (classic ? '&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Noto+Naskh+Arabic:wght@600;700' : '') + '&display=swap';
+  const f = $('#sfFont'); if (f && f.getAttribute('href') !== href) f.setAttribute('href', href);
+  const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = pr;
+}
+const layoutOf = () => { const t = TH(); return ['grid', 'list', 'tiles'].includes(t.layout) ? t.layout : MODE === 'kiosk' ? 'tiles' : 'grid'; };
+const info = id => (SF.items || {})[id] || {};
+const descOf = id => { const x = info(id); return (LANG === 'ar' && x.dAr ? x.dAr : x.d) || ''; };
+const algName = k => ALG[k] ? ALG[k][LANG === 'ar' ? 1 : 0] : k;
+const txt2 = o => (LANG === 'ar' ? (o.ar || o.en) : (o.en || o.ar)) || '';
+function nowMin(tz){ try { const p = new Intl.DateTimeFormat('en-GB', {timeZone:tz, hour:'2-digit', minute:'2-digit', hour12:false}).formatToParts(new Date()); const g = k => +(p.find(x => x.type === k) || {}).value; return (g('hour') % 24) * 60 + g('minute'); } catch(e){ const d = new Date(); return d.getHours() * 60 + d.getMinutes(); } }
+const toMin = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? (+m[1] % 24) * 60 + +m[2] : null; };
+const fmtT = s => { const m = toMin(s); if (m == null) return ''; const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'), h12 = h % 12 || 12; return `${h12}:${mm} ${LANG === 'ar' ? (h < 12 ? 'ص' : 'م') : (h < 12 ? 'AM' : 'PM')}`; };
+function openState(){ const t = TH(), o = toMin(t.open), c = toMin(t.close); if (o == null || c == null) return null;
+  const n = nowMin(t.tz || 'Asia/Riyadh'), open = o === c ? true : o < c ? (n >= o && n < c) : (n >= o || n < c);
+  return {open, label: open ? L('closesAt', {t:fmtT(t.close)}) : L('opensAt', {t:fmtT(t.open)})}; }
+const payList = () => { const p = TH().pay; const l = ['apple', 'mada', 'card', 'counter'].filter(k => p[k]); const on = SF.onlinePay && MODE !== 'kiosk' && !PREVIEW || PREVIEW && p.online && MODE !== 'kiosk';
+  return on ? ['online', ...(l.length ? l : ['counter'])] : (l.length ? l : ['counter']); };
+
+const IC = {
+  cup:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16h24l-3 26H15z"/><path d="M10 16h28M26 16l4-10h6"/></svg>',
+  burger:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21c0-8 7-13 16-13s16 5 16 13z"/><path d="M6 28h36M9 34h30a0 0 0 0 1 0 0 4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z"/></svg>',
+  fries:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h24l-4 22H16z"/><path d="M16 20V7M22 20V5M28 20V7M33 20V10"/></svg>',
+  cake:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 40h32V24H8z"/><path d="M8 30c4 3 8 3 12 0s8-3 12 0 6 2 8 0M24 24v-8M24 10v1"/></svg>',
+  dish:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 34h36M9 34a15 15 0 0 1 30 0"/><path d="M24 15v-4M20 11h8"/></svg>'};
+const iconFor = c => { const s = String(c || '').toLowerCase(); return /drink|coffee|juice|tea|shake|مشروب|قهوة|عصير/.test(s) ? IC.cup : /burger|sandwich|wrap|برجر|ساندو/.test(s) ? IC.burger : /side|fries|بطاط|جانب/.test(s) ? IC.fries : /dessert|sweet|cake|ice|حلو/.test(s) ? IC.cake : IC.dish; };
+const SV = {clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>',
+  seat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16M6 10v10M18 10v10M8 6h8"/></svg>'};
+
+/* ---------------------------------------------------------------- data */
+async function loadStorefront(){
+  const s = await rpc('ss_storefront', {t:T, b:B, k:K, mode:MODE});       // older servers have no ss_storefront — keep the starting look
+  if (s.data){ SF = {theme:s.data.theme || {}, items:s.data.items || {}, branches:s.data.branches || [], onlinePay:!!s.data.onlinePay}; lastSig = ''; }
+  sfAt = Date.now(); applyTheme();
+}
+async function loadMenu(){
+  if (PREVIEW) return;
+  const r = await rpc('ss_menu', {t:T, b:B, k:K, mode:MODE});
+  if (r.error){ if (!M || r.error.code === 'closed'){ M = null; err = r.error.message; } render(); return; }
+  M = r.data; err = '';
+  // the restaurant's own menu order (Make Your System Yours); older servers have no ss_layout — keep the normal order
+  const lay = await rpc('ss_layout', {t:T, b:B, k:K, mode:MODE});
+  if (lay.data && (lay.data.cats || lay.data.items)){
+    const nat = [...new Set(M.items.map(i => i.category))], ci = new Map((lay.data.cats || []).map((c, i) => [c, i])), ii = new Map((lay.data.items || []).map((id, i) => [id, i]));
+    const cr = c => ci.has(c) ? ci.get(c) : 1e6 + nat.indexOf(c), base = new Map(M.items.map((x, i) => [x.id, i]));
+    M.items.sort((a, b) => (cr(a.category) - cr(b.category)) || ((ii.has(a.id) ? ii.get(a.id) : 1e6 + base.get(a.id)) - (ii.has(b.id) ? ii.get(b.id) : 1e6 + base.get(b.id))));
+  }
+  if (!sfAt || Date.now() - sfAt > 300000) await loadStorefront();
+  cart = cart.filter(c => { const it = M.items.find(i => i.id === c.id); if (!it || it.soldOut) return false;
+    return (c.mods || []).every(id => (it.groups || []).some(g => g.options.some(o => o.id === id && !o.soldOut))); });
+  render();
+}
+// categories in the storefront order (Storefront Designer) — anything not placed keeps the menu order after them
+function catList(){
+  const t = TH(), hideOut = !t.show.soldOut, nat = [...new Set(M.items.filter(i => !(hideOut && i.soldOut)).map(i => i.category))], ci = new Map((t.cats || []).map((c, i) => [c, i]));
+  return [...nat].sort((a, b) => (ci.has(a) ? ci.get(a) : 1e6 + nat.indexOf(a)) - (ci.has(b) ? ci.get(b) : 1e6 + nat.indexOf(b)));
+}
+
+/* ---------------------------------------------------------------- page */
+function card(i, feat){
+  const t = TH(), d = t.show.desc ? descOf(i.id) : '', x = info(i.id), best = (t.featured || []).includes(i.id);
+  const tags = [x.kcal ? `<span class="tg">${esc(L('kcal', {n:x.kcal}))}</span>` : '', ...(t.show.desc ? (x.alg || []).slice(0, 4).map(a => `<span class="tg">${esc(algName(a))}</span>`) : [])].join('');
+  const ph = `<div class="ph" style="${i.img ? `background-image:url('${esc(i.img)}')` : ''}">${i.img ? '' : iconFor(i.category)}${best && !feat && t.show.featured ? `<span class="best">${esc(L('best'))}</span>` : ''}</div>`;
+  const out = i.soldOut ? `<div class="soldout"><span>${esc(L('soldOut'))}</span></div>` : '';
+  if (feat) return `<button class="fcard ${i.soldOut ? 'out' : ''}" data-feat="${esc(i.id)}" ${i.soldOut ? 'aria-disabled="true"' : ''}>${ph}${out}<span class="q" data-q="${esc(i.id)}" hidden></span>
+    <div class="b"><span class="n">${esc(nm(i))}</span><span class="p">${money(show(i.price))}</span></div></button>`;
+  return `<button class="item ${i.soldOut ? 'out' : ''}" data-add="${esc(i.id)}" ${i.soldOut ? 'aria-disabled="true"' : ''}>${ph}${out}<span class="q" data-q="${esc(i.id)}" hidden></span>
+    <div class="b"><span class="n">${esc(nm(i))}</span>${d ? `<span class="d">${esc(d)}</span>` : ''}${tags ? `<span class="meta">${tags}</span>` : ''}
+      <span class="foot"><span class="p">${money(show(i.price))}</span><span class="add" aria-hidden="true">+</span></span></div></button>`;
+}
+function pageHTML(){
+  const t = TH(), oc = openState(), title = LANG === 'ar' && M.businessAr ? M.businessAr : (M.brand || M.business), hideOut = !t.show.soldOut;
+  const cats = catList(), items = M.items.filter(i => !(hideOut && i.soldOut)), lay = layoutOf();
+  const feat = t.show.featured ? (t.featured || []).map(id => items.find(i => i.id === id)).filter(Boolean) : [];
+  const tag = txt2(t.tagline), ann = txt2(t.announce);
+  const brSel = MODE === 'online' && (SF.branches || []).length > 1 ? `<label class="chip pick">${SV.pin}<select id="brSel" aria-label="${esc(L('branch'))}">${SF.branches.map(b => `<option value="${esc(b.id)}" ${b.id === B ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label>`
+    : M.branch ? `<span class="chip">${SV.pin}${esc(M.branch)}</span>` : '';
+  return `<header class="hero">
+    <div class="cover ${t.cover ? '' : 'plain'}" style="${t.cover ? `background-image:url('${esc(t.cover)}')` : ''}"></div>
+    <div class="tools"><button class="glass" id="langBtn">${L('lang')}</button></div>
+    <div class="brandrow"><div class="logo" style="${t.logo ? `background-image:url('${esc(t.logo)}')` : ''}">${t.logo ? '' : esc(String(title || '').slice(0, 1))}</div>
+      <div class="t"><h1>${esc(title)}</h1>${tag ? `<p class="tagline">${esc(tag)}</p>` : ''}</div></div>
+    <div class="info">${oc ? `<span class="chip ${oc.open ? '' : 'shut'}" id="openChip"><span class="dot"></span>${esc(oc.open ? L('open') : L('shut'))} · ${esc(oc.label)}</span>` : ''}
+      ${t.show.prep && +t.prepMax > 0 ? `<span class="chip" id="prepChip">${SV.clock}${esc(L('prep', {a:Math.max(0, +t.prepMin || 0), b:+t.prepMax}))}</span>` : ''}
+      ${MODE === 'table' && TABLE ? `<span class="chip">${SV.seat}${esc(L('tbl', {n:TABLE}))}</span>` : ''}${brSel}</div>
+  </header>
+  ${ann ? `<div class="announce" id="announce">${SV.tag}<span>${esc(ann)}</span></div>` : ''}
+  ${oc && !oc.open ? `<div class="shutbox">${esc(L('closedNow', {o:oc.label}))}</div>` : ''}
+  ${feat.length ? `<section class="feat" id="featured"><h2 class="h2">${esc(L('popular'))}</h2><div class="rail">${feat.map(i => card(i, true)).join('')}</div></section>` : ''}
+  <nav class="cats" aria-label="${esc(L('menu'))}">${cats.map((c, ix) => `<button data-cat="${esc(c)}" class="${ix === 0 ? 'on' : ''}">${esc(catName(c))}</button>`).join('')}</nav>
+  ${cats.map((c, ix) => `<section class="sec" id="sec${ix}" data-sec="${esc(c)}"><h2 class="h2">${esc(catName(c))}</h2><div class="items ${lay}">${items.filter(i => i.category === c).map(i => card(i)).join('')}</div></section>`).join('')}
+  <p class="legal">${esc(M.branch || '')} · ${esc(L('prices', {v:M.vatRate}))}</p>`;
+}
+const pageSig = () => JSON.stringify([LANG, MODE, TABLE, SF, M.items.map(i => [i.id, i.soldOut, i.price, i.name, i.nameAr, i.img ? i.img.length : 0, i.category]), M.branch, M.business, M.vatRate, Math.floor(Date.now() / 60000)]);
+function render(){
+  document.title = M ? `${M.brand || M.business} · ${L('menu')}` : 'Order';
+  if (!M){ lastSig = ''; root.innerHTML = `<div class="msg"><div><h2>${err ? esc(L('closed')) : esc(L('loading'))}</h2>${err ? `<p>${esc(err)}</p>` : ''}</div></div>`; return; }
+  if (placed){ lastSig = ''; renderDone(); return; }
+  const sig = pageSig();
+  if (sig !== lastSig || !$('#page')){ root.innerHTML = `<div id="page">${pageHTML()}</div><div id="barHost"></div><div id="sheetHost"></div>`; lastSig = sig; lastSheet = ''; spy(); }
+  root.querySelectorAll('[data-q]').forEach(e => { const q = cart.filter(c => c.id === e.dataset.q).reduce((a, c) => a + c.qty, 0); e.hidden = !q; e.textContent = q || ''; });
+  const n = cart.reduce((a, c) => a + c.qty, 0), t = totals();
+  $('#barHost').innerHTML = n && !sheetOpen && !modFor ? `<div class="bar"><button id="viewCart"><span class="cnt">${n}</span><span class="lbl">${esc(L('view'))} · ${n} ${esc(n === 1 ? L('item1') : L('items'))}</span><span class="tt">${money(t.total)}</span></button></div>` : '';
+  const kind = modFor ? 'mod' : sheetOpen ? 'cart' : '', host = $('#sheetHost'), prev = host.querySelector('.in'), y = prev ? prev.scrollTop : 0;
+  host.innerHTML = kind === 'mod' ? modSheet() : kind === 'cart' ? cartSheet() : '';
+  const sh = host.querySelector('.sheet'); if (sh){ if (kind !== lastSheet) sh.classList.add('anim'); else sh.querySelector('.in').scrollTop = y; }
+  document.body.style.overflow = kind ? 'hidden' : '';
+  lastSheet = kind;
+  bind();
+}
+let sheetOpen = false;
+const optName = o => LANG === 'ar' && o.nameAr ? o.nameAr : o.name;
+function modSheet(){
+  const it = modFor, add = r2(it.groups.reduce((a, g) => a + g.options.filter(o => modSel.has(o.id)).reduce((b, o) => b + (+o.price), 0), 0));
+  const missing = it.groups.filter(g => g.type === 'single' && g.required && !g.options.some(o => modSel.has(o.id)));
+  const d = descOf(it.id), x = info(it.id);
+  return `<div class="sheet mod" id="modSheet" role="dialog" aria-modal="true"><div class="in">
+    <div class="shd"><h2>${esc(nm(it))}</h2><button class="x" id="modBack" aria-label="${esc(L('close'))}">✕</button></div>
+    ${it.img ? `<div class="mimg" style="background-image:url('${esc(it.img)}')"></div>` : ''}
+    <div class="sbody">${d ? `<p class="mdesc">${esc(d)}</p>` : ''}${x.kcal || (x.alg || []).length ? `<div class="meta">${x.kcal ? `<span class="tg">${esc(L('kcal', {n:x.kcal}))}</span>` : ''}${(x.alg || []).length ? `<span class="tg">${esc(L('contains', {a:x.alg.map(algName).join(LANG === 'ar' ? '، ' : ', ')}))}</span>` : ''}</div>` : ''}
+    ${it.groups.map(g => { const req = g.type === 'single' && g.required, has = g.options.some(o => modSel.has(o.id));
+      return `<div class="grp"><h3><span>${esc(optName(g))}</span><span class="badge ${req ? (has ? 'got' : 'req') : ''}">${esc(g.type === 'single' ? (g.required ? L('required') : L('choose')) : g.type === 'note' ? L('notes') : g.max ? L('upTo', {n:g.max}) : L('optional'))}</span></h3>
+      ${g.options.map(o => `<label class="opt ${modSel.has(o.id) ? 'on' : ''} ${o.soldOut ? 'so' : ''}"><input type="${g.type === 'single' ? 'radio' : 'checkbox'}" name="g${esc(g.id)}" data-opt="${esc(o.id)}" data-grp="${esc(g.id)}" ${modSel.has(o.id) ? 'checked' : ''} ${o.soldOut ? 'disabled' : ''}>
+        <span>${esc(optName(o))}</span>${o.soldOut ? `<span class="pr">${esc(L('soldOut'))}</span>` : +o.price ? `<span class="pr">+${money(show(o.price))}</span>` : ''}</label>`).join('')}</div>`; }).join('')}
+    ${missing.length ? `<p class="err">${esc(L('missing', {g:missing.map(optName).join(', ')}))}</p>` : ''}</div>
+    <div class="sfoot"><div class="mrow"><div class="qty" aria-label="${esc(L('qty'))}"><button id="mqDec" aria-label="−">−</button><strong id="mq">${modQty}</strong><button id="mqInc" aria-label="+">+</button></div>
+      <button class="go" id="modAdd" ${missing.length ? 'disabled' : ''}><span>${esc(L('addItem'))}</span><span class="tt">${money(show(it.price + add) * modQty)}</span></button></div></div></div></div>`;
+}
+function addItem(it, mods){
+  const key = (mods || []).join(','), names = (mods || []).map(id => { for (const g of it.groups || []) { const o = g.options.find(x => x.id === id); if (o) return o; } return null; }).filter(Boolean);
+  const price = r2(it.price + names.reduce((a, o) => a + (+o.price), 0));
+  const c = cart.find(x => x.id === it.id && !x.note && (x.mods || []).join(',') === key);
+  if (c){ if (c.qty < 20) c.qty++; } else cart.push({id:it.id, name:it.name, price, qty:1, note:'', mods:mods || [], opts:names});
+}
+const wm = k => k === 'online' ? `<span style="display:grid;line-height:1.15"><span>${esc(L('online'))}</span><span class="small" style="font-weight:600;opacity:.8">${esc(L('onlineSub'))}</span></span>` : k === 'apple' ? `<span class="wm">Apple&nbsp;Pay</span>` : k === 'mada' ? `<span class="wm mada">${LANG === 'ar' ? 'مدى' : 'mada'}</span>` : esc(L(k));
+function cartSheet(){
+  const t = totals(), oc = openState(), shut = oc && !oc.open, pays = payList();
+  if (!pays.includes(payPref)) payPref = pays.includes('online') ? 'online' : pays.includes('counter') ? 'counter' : pays[0];
+  return `<div class="sheet cart" id="sheet" role="dialog" aria-modal="true"><div class="in">
+    <div class="shd"><h2>${esc(L('cart'))}</h2><button class="x" id="closeSheet" aria-label="${esc(L('back'))}">✕</button></div>
+    <div class="sbody">
+    ${cart.length ? cart.map((c, ix) => { const it = M.items.find(i => i.id === c.id) || c; return `<div class="line"><div class="nm"><strong>${esc(nm(it))}</strong>${(c.opts || []).length ? `<div class="mods">${c.opts.map(o => esc(optName(o))).join(' · ')}</div>` : ''}<div class="muted small">${money(show(c.price))}</div>
+      <input data-note="${ix}" maxlength="60" placeholder="${esc(L('note'))}" value="${esc(c.note || '')}"></div>
+      <div class="qty"><button data-dec="${ix}" aria-label="−">−</button><strong>${c.qty}</strong><button data-inc="${ix}" aria-label="+">+</button></div></div>`; }).join('') : `<p class="muted">${esc(L('empty'))}</p>`}
+    <div class="stitle">${esc(L('orderType'))}</div>
+    ${MODE === 'kiosk' ? `<div class="seg"><button data-eat="1" class="${eatIn === true ? 'on' : ''}">${esc(L('dineIn'))}<div class="small muted">${esc(L('eat'))}</div></button><button data-eat="0" class="${eatIn === false ? 'on' : ''}">${esc(L('take'))}<div class="small muted">${esc(L('kioskT'))}</div></button></div>`
+      : MODE === 'table' ? `<div class="typechip">${SV.seat.replace('<svg', '<svg width="22" height="22"')}<span>${esc(L('dineIn'))}${TABLE ? ' · ' + esc(L('tbl', {n:TABLE})) : ''}</span></div>`
+      : `<div class="typechip">${SV.pin.replace('<svg', '<svg width="22" height="22"')}<span>${esc(L('pickup'))}${M.branch ? ' · ' + esc(M.branch) : ''}</span></div>`}
+    ${MODE === 'online' ? `<label class="fld">${esc(L('name'))}<input id="cName" maxlength="40" autocomplete="name" value="${esc(nameVal)}"></label>${M.loyalty && M.loyalty.on ? '' : `<label class="fld">${esc(L('phone'))}<input id="cPhone" type="tel" maxlength="15" autocomplete="tel" dir="ltr" value="${esc(phoneVal)}"></label>`}` : ''}
+    ${M.promos ? `<div class="row2"><label class="fld">${esc(L('promo'))}<input id="promoIn" value="${esc(promo ? promo.code : '')}" ${promo ? 'disabled' : ''} style="text-transform:uppercase" autocomplete="off"></label>${promo ? `<button id="promoX">${esc(L('remove'))}</button>` : `<button id="promoGo">${esc(L('apply'))}</button>`}</div>` : ''}
+    ${M.loyalty && M.loyalty.on ? `<div class="row2"><label class="fld">${esc(L('loyPhone'))}<input id="loyPh" type="tel" inputmode="tel" dir="ltr" maxlength="16" value="${esc(phoneVal)}" autocomplete="tel"></label><button id="loyGo">${esc(L('check'))}</button></div>
+      ${loy ? (() => { const left = r2(gross() - promoAmt(gross())), blocks = Math.min(Math.floor(loy.points / loy.redeemPoints), Math.floor((left + 0.009) / loy.redeemValue)), opts = [];
+          for (let n = 1; n <= blocks; n++){ const p = n * loy.redeemPoints; if (p >= loy.minPoints) opts.push(p); }
+          return `<div class="loy"><strong>${esc(L('points', {p:loy.points}))}</strong>${loy.points >= loy.redeemPoints ? ' · ' + esc(L('worth', {x:(M.currency || 'SAR') + ' ' + show(Math.floor(loy.points / loy.redeemPoints) * loy.redeemValue).toFixed(2)})) : ''}
+            ${!loy.points ? `<div class="small">${esc(L('newMember'))}</div>` : opts.length ? `<select id="loyUse"><option value="0">${esc(L('noRedeem'))}</option>${opts.map(p => `<option value="${p}" ${redeem === p ? 'selected' : ''}>${esc(L('redeem'))}: ${p} → −${money(show(p / loy.redeemPoints * loy.redeemValue))}</option>`).join('')}</select>` : `<div class="small">${esc(L('needPts', {n:loy.minPoints}))}</div>`}
+            <div class="small muted">${esc(L('earn', {p:Math.floor(t.total * loy.earnPerSar)}))}</div></div>`; })() : ''}` : ''}
+    <div class="stitle">${esc(L('payHow'))}</div>
+    <div class="pays">${pays.map(k => `<button class="paybtn ${payPref === k ? 'on' : ''}" data-pay="${k}" aria-pressed="${payPref === k}">${wm(k)}</button>`).join('')}</div>
+    <p class="small muted" style="margin:8px 0 0">${esc(L(payPref === 'online' ? 'payNoteOnline' : 'payNote'))}</p>
+    <div style="margin-top:14px">${t.pd ? `<div class="tot disc"><span>${esc(L('discount'))} · ${esc(promo.code)}</span><span>−${money(show(t.pd))}</span></div>` : ''}${t.ld ? `<div class="tot disc"><span>${esc(L('willUse', {p:redeem, x:''}).replace(/\s*\(−\)$/, ''))}</span><span>−${money(show(t.ld))}</span></div>` : ''}
+      <div class="tot muted small"><span>${esc(L('vatInc'))} (${M.vatRate}%)</span><span>${money(t.vat)}</span></div></div>
+    </div>
+    <div class="sfoot"><div class="tot big"><span>${esc(L('sub'))}</span><span>${money(t.total)}</span></div>
+      <div class="err" id="cErr">${esc(shut ? L('closedNow', {o:oc.label}) : PREVIEW ? L('previewOff') : err)}</div>
+      <button class="go c" id="placeBtn" ${cart.length && !busy && !shut && !PREVIEW && (MODE !== 'kiosk' || eatIn !== null) ? '' : 'disabled'}>${esc(busy ? L('placing') : payPref === 'online' ? L('placePay') : L('place'))}</button></div></div></div>`;
+}
+function bind(){
+  const lb = $('#langBtn'); if (lb) lb.onclick = () => setLang(LANG === 'ar' ? 'en' : 'ar');
+  root.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { cat = b.dataset.cat; const s = root.querySelector(`[data-sec="${CSS.escape(cat)}"]`), nv = $('.cats');
+    if (s){ spyLock = Date.now(); window.scrollTo({top:Math.max(0, s.getBoundingClientRect().top + scrollY - (nv ? nv.offsetHeight : 0) - 4), behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); pill(cat); } });
+  const tap = id => { const it = M.items.find(i => i.id === id); if (!it || it.soldOut) return;
+    if ((it.groups || []).length){ modFor = it; modSel = new Set(); modQty = 1; render(); return; }
+    addItem(it, []); render(); };
+  root.querySelectorAll('[data-add]').forEach(b => b.onclick = () => tap(b.dataset.add));
+  root.querySelectorAll('[data-feat]').forEach(b => b.onclick = () => tap(b.dataset.feat));
+  if ($('#brSel')) $('#brSel').onchange = e => { const x = SF.branches.find(b => b.id === e.target.value); if (!x) return; const u = new URL(location.href); u.searchParams.set('b', x.id); u.searchParams.set('k', x.k); location.href = u.toString(); };
+  root.querySelectorAll('[data-opt]').forEach(i => i.onchange = () => { const g = modFor.groups.find(x => x.id === i.dataset.grp);
+    if (g.type === 'single'){ g.options.forEach(o => modSel.delete(o.id)); modSel.add(i.dataset.opt); }
+    else if (i.checked){ if (g.max && g.options.filter(o => modSel.has(o.id)).length >= g.max){ i.checked = false; return; } modSel.add(i.dataset.opt); }
+    else modSel.delete(i.dataset.opt);
+    render(); });
+  if ($('#mqInc')) $('#mqInc').onclick = () => { if (modQty < 20) modQty++; render(); };
+  if ($('#mqDec')) $('#mqDec').onclick = () => { if (modQty > 1) modQty--; render(); };
+  if ($('#modAdd')) $('#modAdd').onclick = () => { const ids = modFor.groups.flatMap(g => g.options.filter(o => modSel.has(o.id)).map(o => o.id)); for (let n = 0; n < modQty; n++) addItem(modFor, ids); modFor = null; modQty = 1; render(); };
+  if ($('#modBack')) $('#modBack').onclick = () => { modFor = null; render(); };
+  const keep = () => { if ($('#loyPh')) phoneVal = $('#loyPh').value; if ($('#cPhone')) phoneVal = $('#cPhone').value; if ($('#cName')) nameVal = $('#cName').value; };
+  if ($('#promoGo')) $('#promoGo').onclick = async () => { keep(); const code = $('#promoIn').value.trim(); if (!code || PREVIEW) return;
+    const r = await rpc('ss_promo', {t:T, b:B, k:K, mode:MODE, code, subtotal:gross()});
+    if (r.error){ err = r.error.message; render(); return; }
+    if (!r.data.ok){ err = LS('promoBad', r.data.error, {m:(M.currency || 'SAR') + ' ' + show(r.data.min || 0).toFixed(2)}); render(); return; }
+    promo = {code:r.data.code, type:r.data.type, value:+r.data.value, min:+r.data.minOrder || 0}; err = ''; render(); };
+  if ($('#promoX')) $('#promoX').onclick = () => { keep(); promo = null; err = ''; render(); };
+  if ($('#loyGo')) $('#loyGo').onclick = async () => { keep(); if (PREVIEW) return;
+    const r = await rpc('ss_loyalty', {t:T, b:B, k:K, mode:MODE, phone:phoneVal});
+    if (r.error){ err = r.error.message; render(); return; }
+    if (!r.data.ok){ loy = null; redeem = 0; err = L('phoneBad'); render(); return; }
+    loy = {points:+r.data.points, redeemPoints:+r.data.redeemPoints, redeemValue:+r.data.redeemValue, minPoints:+r.data.minPoints, earnPerSar:+r.data.earnPerSar}; redeem = 0; err = ''; render(); };
+  if ($('#loyPh')) $('#loyPh').oninput = e => { phoneVal = e.target.value; if (loy){ loy = null; redeem = 0; } };
+  if ($('#cName')) $('#cName').oninput = e => { nameVal = e.target.value; };
+  if ($('#cPhone')) $('#cPhone').oninput = e => { phoneVal = e.target.value; };
+  if ($('#loyUse')) $('#loyUse').onchange = e => { keep(); redeem = +e.target.value; render(); };
+  if ($('#viewCart')) $('#viewCart').onclick = () => { sheetOpen = true; err = ''; render(); };
+  if ($('#closeSheet')) $('#closeSheet').onclick = () => { keep(); sheetOpen = false; err = ''; render(); };
+  const sh = $('#sheetHost .sheet'); if (sh) sh.onclick = e => { if (e.target === sh){ keep(); if (modFor) modFor = null; else { sheetOpen = false; err = ''; } render(); } };
+  root.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { keep(); const c = cart[+b.dataset.inc]; if (c.qty < 20) c.qty++; render(); });
+  root.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { keep(); const c = cart[+b.dataset.dec]; c.qty--; if (c.qty <= 0) cart.splice(+b.dataset.dec, 1); if (!cart.length) sheetOpen = false; render(); });
+  root.querySelectorAll('[data-note]').forEach(i => i.onchange = () => { cart[+i.dataset.note].note = i.value.trim(); });
+  root.querySelectorAll('[data-eat]').forEach(b => b.onclick = () => { keep(); eatIn = b.dataset.eat === '1'; render(); });
+  root.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { keep(); payPref = b.dataset.pay; render(); });
+  if ($('#placeBtn')) $('#placeBtn').onclick = place;
+}
+/* scroll spy: the category pill follows the section on screen */
+let spyLock = 0, spyRaf = 0;
+function pill(c){ const nv = $('.cats'); if (!nv) return; let on = null;
+  nv.querySelectorAll('[data-cat]').forEach(b => { const x = b.dataset.cat === c; b.classList.toggle('on', x); if (x) on = b; });
+  if (on){ const r = on.getBoundingClientRect(), n = nv.getBoundingClientRect(); if (r.left < n.left + 12 || r.right > n.right - 12) nv.scrollTo({left:nv.scrollLeft + (r.left + r.width / 2) - (n.left + n.width / 2), behavior:'smooth'}); } }
+function spyNow(){ spyRaf = 0; const nv = $('.cats'); if (!nv || placed) return;
+  nv.classList.toggle('stuck', nv.getBoundingClientRect().top <= 0.5);
+  if (Date.now() - spyLock < 700) return;
+  const h = nv.offsetHeight + 24; let cur = null;
+  root.querySelectorAll('[data-sec]').forEach(s => { if (s.getBoundingClientRect().top <= h) cur = s.dataset.sec; });
+  if (!cur){ const f = root.querySelector('[data-sec]'); cur = f && f.dataset.sec; }
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4){ const all = root.querySelectorAll('[data-sec]'); if (all.length) cur = all[all.length - 1].dataset.sec; }
+  const on = nv.querySelector('.on'); if (cur && (!on || on.dataset.cat !== cur)) pill(cur); }
+function spy(){ if (!spyRaf) spyRaf = requestAnimationFrame(spyNow); }
+addEventListener('scroll', spy, {passive:true}); addEventListener('resize', spy);
+
+async function place(){
+  if (busy || PREVIEW) return;
+  const info = {};
+  if ($('#loyPh')) phoneVal = $('#loyPh').value; if ($('#cPhone')) phoneVal = $('#cPhone').value; if ($('#cName')) nameVal = $('#cName').value;
+  if (MODE === 'online'){ info.name = nameVal.trim(); if (!info.name){ $('#cErr').textContent = L('needName'); return; } }
+  if (phoneVal.trim()) info.phone = phoneVal.trim();
+  if (promo) info.promo = promo.code;
+  if (loy && redeem) info.redeem = redeem;
+  if (MODE === 'table') info.table = TABLE;
+  if (MODE === 'kiosk') info.eatIn = eatIn;
+  busy = true; err = ''; render();
+  const r = await rpc('ss_place', {t:T, b:B, k:K, mode:MODE, cart:cart.map(c => ({id:c.id, qty:c.qty, note:c.note || '', mods:c.mods || []})), info});
+  busy = false;
+  if (r.error){ err = r.error.message; render(); return; }
+  if (!r.data.ok){
+    if (r.data.promoError){ promo = null; err = LS('promoBad', r.data.promoError, {m:(M.currency || 'SAR') + ' ' + show(r.data.min || 0).toFixed(2)}); render(); return; }
+    if (r.data.loyaltyError){ redeem = 0; err = LS('loyBad', r.data.loyaltyError); render(); return; }
+    if (r.data.phoneError){ err = L('phoneBad'); render(); return; }
+    err = L('gone') + ' ' + (r.data.soldOut || []).join(', '); await loadMenu(); sheetOpen = true; render(); return; }
+  placed = r.data; placed.pay = payPref; cart = []; sheetOpen = false; eatIn = null; promo = null; loy = null; redeem = 0; phoneVal = ''; nameVal = '';
+  try { if (MODE !== 'kiosk') localStorage.setItem('csb-order-last-' + T, JSON.stringify({id:placed.id, sk:placed.statusKey, at:Date.now(), pay:payPref})); } catch(e){}
+  document.body.style.overflow = ''; scrollTo(0, 0);
+  payInit = null; payErr = ''; payMounted = '';
+  render(); pollStatus();
+  if (placed.pay === 'online') startOnline();
+  if (MODE === 'kiosk') setTimeout(() => { placed = null; render(); }, 45000);
+}
+// ---------------------------------------------------------------- online payment (the restaurant's own Moyasar account; amount priced by the server)
+const MOYASAR_JS = {src:'https://cdn.jsdelivr.net/npm/moyasar-payment-form@2.3.3/dist/moyasar.umd.js', sri:'sha384-A+hEO2hICqnXL9/zbcefWSolC8d/tDDFApmGQoXYnKyj8IpwMjHXOFrvl/f8iRrP'};
+const MOYASAR_CSS = {src:'https://cdn.jsdelivr.net/npm/moyasar-payment-form@2.3.3/dist/moyasar.css', sri:'sha384-0JqPjAb0lHvzRDHNIZG6nfinbCXkQJRfwTBQE5wk72lWP/m+qN1jZcc5QYo7Qmpl'};
+function loadMoyasar(){
+  if (window.Moyasar) return Promise.resolve();
+  return new Promise((ok, bad) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = MOYASAR_CSS.src; css.integrity = MOYASAR_CSS.sri; css.crossOrigin = 'anonymous'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = MOYASAR_JS.src; js.integrity = MOYASAR_JS.sri; js.crossOrigin = 'anonymous'; js.onload = () => ok(); js.onerror = () => bad(new Error('load')); document.head.appendChild(js);
+  });
+}
+async function startOnline(){
+  if (!placed) return;
+  const r = await rpc('ss_pay_online_start', {t:T, id:placed.id, sk:placed.statusKey});
+  if (r.error){ payErr = r.error.message; payInit = null; renderDone(); return; }
+  payInit = r.data; placed.expiresAt = r.data.expiresAt; placed.total = r.data.total; placed.no = r.data.no || placed.no; payErr = '';
+  try { await loadMoyasar(); } catch(e){ payErr = L('payLoadErr'); }
+  renderDone();
+}
+function mountMoyasar(){
+  if (!payInit || !window.Moyasar || payMounted === placed.id || !$('#mysrForm')) return;
+  payMounted = placed.id;
+  const back = new URL(location.href); ['id', 'status', 'message', 'amount', 'pr'].forEach(k => back.searchParams.delete(k)); back.searchParams.set('pr', '1');
+  const title = (LANG === 'ar' && M && M.businessAr) || (M && (M.brand || M.business)) || 'Order';
+  window.Moyasar.init({element:'#mysrForm', amount:payInit.amountHalalas, currency:'SAR', description:payInit.description, publishable_api_key:payInit.publishableKey,
+    callback_url:back.toString(), methods:['creditcard', 'applepay'], supported_networks:['mada', 'visa', 'mastercard'], language:LANG === 'ar' ? 'ar' : 'en', metadata:payInit.metadata,
+    apple_pay:{country:'SA', label:title, validate_merchant_url:'https://api.moyasar.com/v1/applepay/initiate'}});
+}
+// back from 3-D Secure / Apple Pay: ?pr=1&id=…&status=…  — the server fetches the payment from Moyasar and checks it
+async function payReturn(){
+  const q = new URLSearchParams(location.search); if (q.get('pr') !== '1') return;
+  const id = q.get('id') || '', status = q.get('status') || '', msg = q.get('message') || '';
+  const clean = new URL(location.href); ['id', 'status', 'message', 'amount', 'pr'].forEach(k => clean.searchParams.delete(k)); history.replaceState(null, '', clean.toString());
+  if (!placed || !id) return;
+  placed.pay = 'online';
+  if (status && status !== 'paid'){ payErr = L('payFailed', {m:msg ? ': ' + msg : ''}); return 'retry'; }
+  payErr = L('confirming');
+  try {
+    const res = await fetch(`${CFG.url}/functions/v1/storefront-webhook`, {method:'POST', headers:{'content-type':'application/json', apikey:CFG.anonKey}, body:JSON.stringify({action:'confirm', t:T, payment_id:id})});
+    const j = await res.json().catch(() => ({}));
+    payErr = j.ok ? '' : j.refund ? L('lateRefund', {r:id}) : j.status && j.status !== 'paid' ? L('payFailed', {m:''}) : '';
+    placed.payRef = id;
+    return j.ok ? 'paid' : j.refund ? 'late' : 'retry';
+  } catch(e){ payErr = ''; placed.payRef = id; return 'check'; }
+}
+let st = null;
+async function pollStatus(){
+  clearTimeout(statusT); if (!placed) return;
+  const r = await rpc('ss_status', {t:T, id:placed.id, sk:placed.statusKey});
+  if (r.data){ st = r.data; if (placed) renderDone(); }
+  if (placed && !(st && ['expired','cancelled'].includes(st.status)) && !(st && st.kds === 'done')) statusT = setTimeout(pollStatus, placed && placed.pay === 'online' && st && st.status === 'pending' ? 3000 : 8000);
+}
+function renderDone(){
+  const s = st && st.no === placed.no ? st : {status:'pending'}, left = Math.max(0, placed.expiresAt - Date.now()), t = TH();
+  const title = LANG === 'ar' && M.businessAr ? M.businessAr : (M.brand || M.business);
+  const online = placed.pay === 'online' && s.status === 'pending' && !(st && st.onlinePay === false);
+  if (online && payMounted === placed.id && $('#payBox') && $('#cd')){ $('#cd').textContent = `${Math.floor(left/60000)}:${String(Math.floor(left%60000/1000)).padStart(2,'0')}`; return; }
+  const pill = s.status === 'paid' ? (s.kds === 'done' ? `<span class="pill ok">${esc(L('ready'))}</span>` : `<span class="pill ok">${esc(L(s.paidOnline ? 'paidOnline' : 'paid'))}</span>`) : (s.status === 'expired' || s.status === 'cancelled') ? `<span class="pill">${esc(L('expired'))}</span>` : `<span class="pill">${esc(L('waiting'))} · ${Math.floor(left/60000)}:${String(Math.floor(left%60000/1000)).padStart(2,'0')}</span>`;
+  root.innerHTML = `<div class="done"><div class="card">
+    <div class="dl" style="${t.logo ? `background-image:url('${esc(t.logo)}')` : ''}">${t.logo ? '' : esc(String(title || '').slice(0, 1))}</div><div class="muted small" style="font-weight:700">${esc(title)}</div>
+    <div class="muted" style="margin-top:12px">${esc(L('yourNo'))}</div><div class="no">${placed.no}</div>${pill}
+    ${online ? `<div id="payBox" style="text-align:start;margin-top:14px"><div class="pay" style="text-align:center">${esc(L('payNow', {x:(M.currency || 'SAR') + ' ' + (+placed.total).toFixed(2)}))}</div>
+        <div class="muted small" style="text-align:center">${esc(L('payLeft'))} <strong id="cd" dir="ltr">${Math.floor(left/60000)}:${String(Math.floor(left%60000/1000)).padStart(2,'0')}</strong></div>
+        ${payErr ? `<p class="err" id="payErr" style="text-align:center">${esc(payErr)}</p>` : ''}<div class="mysr-form" id="mysrForm" style="margin-top:10px"></div>
+        <button class="ghost" id="payCounter" style="display:block;margin:10px auto 0">${esc(L('payBack'))}</button></div>`
+      : s.status === 'pending' ? `<div class="pay">${esc(L('payAt', {x:(M.currency || 'SAR') + ' ' + (+placed.total).toFixed(2)}))}</div><div class="muted">${esc(L('within', {m:M.holdMinutes || 15}))}</div>${placed.pay && placed.pay !== 'online' ? `<div class="hint">${esc(L('hint_' + placed.pay))}</div>` : ''}` : ''}
+    ${placed.payRef && s.status !== 'pending' ? `<div class="muted small" style="margin-top:8px" dir="ltr">${esc(s.status === 'paid' ? L('paidRef', {r:placed.payRef}) : L('lateRefund', {r:placed.payRef}))}</div>` : ''}
+    ${MODE === 'table' && TABLE ? `<p><strong>${esc(L('tbl', {n:TABLE}))}</strong></p>` : ''}
+    <button class="go c" id="again" style="margin-top:18px">${esc(L('newOrder'))}</button>
+    <div style="margin-top:12px"><button class="glass" id="langBtn" style="box-shadow:none;background:var(--surface2);color:var(--ink)">${L('lang')}</button></div></div></div>`;
+  $('#again').onclick = () => { placed = null; st = null; clearTimeout(statusT); try { localStorage.removeItem('csb-order-last-' + T); } catch(e){} loadMenu(); };
+  $('#langBtn').onclick = () => setLang(LANG === 'ar' ? 'en' : 'ar');
+  if ($('#payCounter')) $('#payCounter').onclick = () => { placed.pay = 'counter'; payMounted = ''; try { const l = JSON.parse(localStorage.getItem('csb-order-last-' + T) || 'null'); if (l){ l.pay = 'counter'; localStorage.setItem('csb-order-last-' + T, JSON.stringify(l)); } } catch(e){} renderDone(); };
+  if (online) mountMoyasar();
+}
+setInterval(() => { if (placed && (!st || st.status === 'pending')) renderDone(); }, 1000);
+
+// kiosk: idle reset and staff exit (manager PIN)
+function kioskIdle(){ clearTimeout(idleT); idleT = setTimeout(() => { if (!busy && !placed){ cart = []; sheetOpen = false; modFor = null; eatIn = null; cat = 'ALL'; promo = null; loy = null; redeem = 0; phoneVal = ''; render(); scrollTo(0, 0); } }, 90000); }
+let taps = 0, tapT = null;
+function exitPad(){
+  const box = document.createElement('div'); box.className = 'sheet'; box.id = 'pinSheet';
+  const draw = (msg = '') => { box.innerHTML = `<div class="in" style="max-width:380px"><p class="small">${esc(L('staff'))}</p><div class="dots">${[0,1,2,3,4,5].map(i => `<span class="${i < pinBuf.length ? 'f' : ''}"></span>`).join('')}</div>
+    <div class="err">${esc(msg)}</div><div class="pinpad">${['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div><button class="ghost" id="pinCancel">${esc(L('cancel'))}</button></div>`;
+    box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => key(b.dataset.k)); box.querySelector('#pinCancel').onclick = () => { pinBuf = ''; box.remove(); }; };
+  async function key(k){
+    if (k === 'C') pinBuf = ''; else if (k === '⌫') pinBuf = pinBuf.slice(0, -1); else if (pinBuf.length < 6) pinBuf += k;
+    draw(); if (pinBuf.length < 6) return;
+    const pin = pinBuf; pinBuf = '';
+    const {data:ses} = await sb.auth.getSession(); if (!ses || !ses.session){ draw(L('pinNoLogin')); return; }
+    const r = await rpc('verify_pin', {t:T, pin});
+    if (r.error){ draw(r.error.message); return; }
+    if (!r.data.ok){ draw(r.data.reason === 'locked' ? 'Locked — try again later.' : L('pinBad') + (r.data.left ? ` (${r.data.left})` : '')); return; }
+    const who = await rpc('staff_role', {t:T, tok:r.data.token});
+    await rpc('end_session', {t:T, tok:r.data.token});
+    if (!who.data || !['admin', 'manager', 'vendor'].includes(who.data.role)){ draw(L('pinRole')); return; }
+    try { if (document.fullscreenElement) await document.exitFullscreen(); } catch(e){}
+    location.href = location.pathname.replace(/order\.html$/, '') + 'index.html';
+  }
+  draw(); document.body.appendChild(box);
+}
+
+// Storefront Designer live preview: the designer page sends a menu and a look; nothing is ordered from here
+function bootPreview(){
+  document.body.classList.add('preview');
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || e.source !== parent || !e.data || e.data.type !== 'csb-sf') return;
+    const d = e.data; M = d.M; SF = d.sf || SF; MODE = d.mode || 'online'; TABLE = MODE === 'table' ? (d.table || '7') : '';
+    if (d.lang && d.lang !== LANG){ LANG = d.lang; document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr'; }
+    document.body.classList.toggle('kiosk', MODE === 'kiosk');
+    if (d.open === 'cart' && cart.length === 0 && M.items.length){ const it = M.items.find(i => !i.soldOut && !(i.groups || []).length); if (it) addItem(it, []); }
+    lastSig = ''; applyTheme(); render();
+  });
+  parent.postMessage({type:'csb-sf-ready'}, location.origin);
+}
+
+async function boot(){
+  document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+  applyTheme();
+  if (PREVIEW){ bootPreview(); return; }
+  if (!CFG.url || !window.supabase || !T || !B || !K){ root.innerHTML = `<div class="msg">${esc(TX[LANG].closed)}</div>`; return; }
+  sb = window.supabase.createClient(CFG.url, CFG.anonKey, {auth:{persistSession:true, autoRefreshToken:true}});
+  if (MODE === 'kiosk'){
+    document.body.classList.add('kiosk'); $('#exitBtn').hidden = false;
+    $('#exitBtn').onclick = () => { taps++; clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 1500); if (taps >= 5){ taps = 0; exitPad(); } };
+    ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, kioskIdle)); kioskIdle();
+    document.addEventListener('pointerdown', () => { try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch(e){} }, {once:true});
+  } else {
+    try { const last = JSON.parse(localStorage.getItem('csb-order-last-' + T) || 'null'); if (last && Date.now() - last.at < 3 * 3600e3){ placed = {id:last.id, statusKey:last.sk, no:0, total:0, expiresAt:0, pay:last.pay || ''}; } } catch(e){}
+  }
+  await loadMenu();
+  if (placed && !placed.no){ const r = await rpc('ss_status', {t:T, id:placed.id, sk:placed.statusKey});
+    if (r.data && r.data.status !== 'unknown'){ st = r.data; placed.no = r.data.no; placed.total = r.data.total; placed.expiresAt = r.data.expiresAt || 0;
+      const back = await payReturn(); if (back){ const r2 = await rpc('ss_status', {t:T, id:placed.id, sk:placed.statusKey}); if (r2.data) st = r2.data; }
+      render(); pollStatus(); if (placed.pay === 'online' && st && st.status === 'pending' && back !== 'paid') startOnline(); } else { placed = null; render(); } }
+  menuT = setInterval(() => { if (!placed && !busy && !sheetOpen && !modFor && !document.querySelector('#pinSheet')) loadMenu(); }, 20000);
+}
+window.__ss = {state:() => ({M, cart, placed, st, err, promo, loy, redeem, SF, payPref, payInit, payErr}), reload:loadMenu};
+boot();
+})();
+</script>
+</body>
+</html>
