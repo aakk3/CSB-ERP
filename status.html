@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b2420">
+<title>Order status · CSB</title>
+<script>
+/* Same Supabase project as the restaurant app (index.html). Only the public (anon) key goes here. */
+window.CSB_CLOUD = { url: 'https://esbpqlxidcstfjoqkugc.supabase.co', anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzYnBxbHhpZGNzdGZqb3FrdWdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2Mzg1MzQsImV4cCI6MjExMjIxNDUzNH0.pWv6JB1_JTtntZh_VwC2CbMJYVqRYF8kcOuNWk6DGsQ' };
+document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"><\/script>');
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
+<style>
+  /* A lobby TV read from across the room: one job — "is my number up?" Ready numbers get most of the screen. */
+  :root{--brand:#146C5A;--bg:#0b2420;--panel:#0f302a;--ink:#f6f1e4;--dim:#9bb8b0;--ready:#fff6dc;--hi:#ffcf5a;--line:rgba(255,255,255,.08);
+        --ff:"Plus Jakarta Sans","IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",Tahoma,sans-serif}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--ff);overflow:hidden}
+  [hidden]{display:none!important}
+  button,input{font:inherit;color:inherit}
+  .board{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
+  header{display:flex;align-items:center;gap:1.4vw;padding:1.6vh 2.4vw;background:var(--brand)}
+  .logo{width:6vh;height:6vh;border-radius:1.4vh;background:#fff center/cover no-repeat;flex:none;display:grid;place-items:center;color:var(--brand);font-weight:800;font-size:3vh}
+  .who{flex:1;min-width:0}
+  .who b{display:block;font-size:3.2vh;line-height:1.1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who span{font-size:2vh;opacity:.85}
+  .clock{font-size:3.4vh;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);min-height:0}
+  main.noprep{grid-template-columns:minmax(0,1fr)}
+  main.noprep .prep{display:none}
+  .col{display:flex;flex-direction:column;min-height:0;padding:2.4vh 2.4vw}
+  .prep{border-inline-end:1px solid var(--line)}
+  .ready{background:var(--panel)}
+  .col h2{margin:0 0 2vh;display:flex;align-items:baseline;gap:1.2vw;font-size:3.4vh;font-weight:800}
+  .col h2 small{font-size:2.8vh;font-weight:700;color:var(--dim)}
+  .ready h2 small{color:var(--hi)}
+  .nums{display:grid;align-content:start;gap:1.6vh 1.6vw;overflow:hidden;flex:1;min-height:0}
+  .prep .nums{grid-template-columns:repeat(auto-fill,minmax(11vw,1fr))}
+  .ready .nums{grid-template-columns:repeat(auto-fill,minmax(19vw,1fr))}
+  .n{font-variant-numeric:tabular-nums;font-weight:800;line-height:1;text-align:center;border-radius:1.6vh}
+  .prep .n{font-size:6vh;color:var(--dim);padding:1.6vh 0;background:rgba(255,255,255,.04)}
+  .ready .n{font-size:12vh;color:var(--ready);padding:2.4vh 0;background:rgba(255,255,255,.06)}
+  .ready .n.new{animation:pulse 1.1s ease-in-out 4;color:var(--hi)}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,207,90,0);transform:scale(1)}50%{box-shadow:0 0 0 1.2vh rgba(255,207,90,.35);transform:scale(1.04)}}
+  .empty{color:var(--dim);font-size:2.6vh;padding-top:2vh}
+  footer{display:flex;align-items:center;gap:2vw;padding:1.4vh 2.4vw;background:#071a17;font-size:2.6vh;min-height:7vh}
+  footer .promo{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+  footer .live{color:var(--dim);font-size:1.8vh;white-space:nowrap}
+  footer .live.off{color:var(--hi)}
+  .pair{display:grid;place-items:center;height:100vh;padding:4vh;text-align:center}
+  .pair .box{max-width:720px}
+  .pair h1{font-size:4.4vh;margin:0 0 1vh}
+  .pair p{color:var(--dim);font-size:2.4vh;margin:0 0 3vh}
+  .pair input{font-size:6vh;font-weight:800;letter-spacing:.35em;text-align:center;width:100%;padding:2vh;border-radius:2vh;border:2px solid var(--line);background:var(--panel);text-transform:uppercase}
+  .pair button,.tap button{margin-top:2.4vh;font-size:3vh;font-weight:800;padding:1.8vh 5vh;border-radius:2vh;border:0;background:var(--hi);color:#1d1606;cursor:pointer}
+  .pair .err{color:var(--hi);font-size:2.4vh;min-height:3vh;margin-top:2vh}
+  .msg{display:grid;place-items:center;height:100vh;text-align:center;padding:6vh;font-size:3.2vh;color:var(--dim)}
+  .tap{position:fixed;inset:auto 2vw 10vh auto;background:rgba(7,26,23,.92);border:1px solid var(--line);border-radius:2vh;padding:2vh 2.4vw;text-align:center;font-size:2.2vh}
+  .tap button{margin-top:1.2vh;font-size:2.2vh;padding:1.2vh 3vh}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
+  [dir=rtl] .col h2{flex-direction:row}
+  @media (prefers-reduced-motion:reduce){.ready .n.new{animation:none;outline:.6vh solid var(--hi)}}
+  @media (max-aspect-ratio:1/1){main{grid-template-columns:1fr;grid-template-rows:auto 1fr}.prep{border-inline-end:0;border-bottom:1px solid var(--line)}.prep .nums{max-height:22vh}}
+</style>
+</head>
+<body>
+<div id="root"><div class="msg">Loading…</div></div>
+<script>
+const CFG = window.CSB_CLOUD || {}, $ = s => document.querySelector(s), root = $('#root');
+const Q = new URLSearchParams(location.search), STORE = 'csb-board';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sb = null; try { sb = window.supabase.createClient(CFG.url, CFG.anonKey, {auth:{persistSession:false}}); } catch(e){}
+async function rpc(fn, args){
+  try { const {data, error} = await sb.rpc(fn, args);
+    if (error){ const m = String(error.message || ''), x = m.match(/CSB:([a-z_]+): ([\s\S]*)/); return {error:x ? {code:x[1], message:x[2]} : {code:'net', message:m}}; }
+    return {data};
+  } catch(e){ return {error:{code:'net', message:String(e && e.message || e)}}; }
+}
+const saved = () => { try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch(e){ return null; } };
+let P = Q.get('t') && Q.get('b') && Q.get('k') ? {t:Q.get('t'), b:Q.get('b'), k:Q.get('k')} : saved();
+const LANG = Q.get('lang') === 'ar' ? 'ar' : Q.get('lang') === 'en' ? 'en' : 'bi';
+document.documentElement.lang = LANG === 'ar' ? 'ar' : 'en'; if (LANG === 'ar') document.documentElement.dir = 'rtl';
+const T = (en, ar) => LANG === 'ar' ? ar : LANG === 'en' ? en : `${en} <small>${ar}</small>`;
+const TT = (en, ar) => LANG === 'ar' ? ar : en;
+
+/* ---------------------------------------------------------------- pairing (no login: a code from Settings → Order status screen) */
+function pairScreen(err){
+  root.innerHTML = `<div class="pair"><div class="box">
+    <h1>${TT('Connect this screen', 'اربط هذه الشاشة')}</h1>
+    <p>${LANG === 'bi' ? 'Enter the 6-character code from Settings → Order status screen on the restaurant\u2019s device.<br><span dir="rtl">أدخل الرمز المكوّن من 6 خانات من الإعدادات ← شاشة حالة الطلبات على جهاز المطعم.</span>' : TT('Enter the 6-character code from Settings → Order status screen on the restaurant\u2019s device.', 'أدخل الرمز المكوّن من 6 خانات من الإعدادات ← شاشة حالة الطلبات على جهاز المطعم.')}</p>
+    <form id="pairForm"><input id="pairCode" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Pairing code" placeholder="ABC123"><br><button id="pairGo">${TT('Connect', 'ربط')}</button></form>
+    <div class="err" id="pairErr" role="alert">${esc(err || '')}</div></div></div>`;
+  $('#pairCode').focus();
+  $('#pairForm').onsubmit = async e => {
+    e.preventDefault(); const c = $('#pairCode').value.trim(); if (!c) return;
+    $('#pairGo').disabled = true;
+    const r = await rpc('status_pair', {code:c});
+    $('#pairGo').disabled = false;
+    if (r.error || !r.data.ok){ $('#pairErr').textContent = r.data && r.data.error === 'busy' ? TT('Too many tries. Wait a minute.', 'محاولات كثيرة. انتظر دقيقة.') : TT('That code did not work. Codes last 15 minutes — make a new one in Settings.', 'هذا الرمز غير صالح. صلاحية الرمز 15 دقيقة — أنشئ رمزًا جديدًا من الإعدادات.'); return; }
+    P = {t:r.data.t, b:r.data.b, k:r.data.k}; try { localStorage.setItem(STORE, JSON.stringify(P)); } catch(x){}
+    const u = new URL(location.href); u.search = ''; ['t', 'b', 'k'].forEach(x => u.searchParams.set(x, P[x])); if (LANG !== 'bi') u.searchParams.set('lang', LANG);
+    history.replaceState(null, '', u.toString()); start();
+  };
+}
+
+/* ---------------------------------------------------------------- sound: a bell and an optional spoken call-out (needs one tap on most TVs) */
+let audio = null, soundOk = false, B = null, seenReady = null, failN = 0, timer = null;
+const announced = [];
+function chime(){
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); const t = audio.currentTime;
+    [[1046, 0], [1318, .22], [1568, .44]].forEach(([f, d]) => { const o = audio.createOscillator(), g = audio.createGain(); o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.4, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + .9);
+      o.connect(g).connect(audio.destination); o.start(t + d); o.stop(t + d + 1); });
+  } catch(e){}
+}
+function say(no){
+  const v = B && B.voice; if (!v || v === 'off' || !window.speechSynthesis) return;
+  const lines = [];
+  if (v === 'en' || v === 'both') lines.push(['en-US', `Order ${String(no).split('').join(' ')} is ready`]);
+  if (v === 'ar' || v === 'both') lines.push(['ar-SA', `الطلب رقم ${no} جاهز`]);
+  lines.forEach(([lang, text]) => { try { const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = .95; speechSynthesis.speak(u); } catch(e){} });
+}
+function announce(nos){
+  nos.forEach(n => announced.push(n));
+  if (!soundOk) return;
+  if (B.chime) chime();
+  nos.forEach((n, i) => setTimeout(() => say(n), (B.chime ? 1200 : 0) + i * 3500));
+}
+function tapPrompt(){
+  if (soundOk || !B || (!B.chime && (!B.voice || B.voice === 'off')) || $('#tap')) return;
+  const d = document.createElement('div'); d.className = 'tap'; d.id = 'tap';
+  d.innerHTML = `${TT('Sound is off until someone taps the screen once.', 'الصوت متوقف حتى تلمس الشاشة مرة واحدة.')}<br><button id="tapGo">${TT('Turn on sound', 'تشغيل الصوت')}</button>`;
+  document.body.appendChild(d);
+  $('#tapGo').onclick = () => { soundOk = true; chime(); try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch(e){} d.remove(); };
+}
+
+/* ---------------------------------------------------------------- the board */
+function frame(){
+  root.innerHTML = `<div class="board"><header><div class="logo" id="bLogo"></div><div class="who"><b id="bName"></b><span id="bBranch"></span></div><div class="clock" id="bClock"></div></header>
+    <main id="bMain"><section class="col prep" aria-live="polite"><h2>${T('Preparing', 'جاري التحضير')}</h2><div class="nums" id="bPrep"></div></section>
+      <section class="col ready" aria-live="assertive"><h2>${T('Ready for pickup', 'جاهز للاستلام')}</h2><div class="nums" id="bReady"></div></section></main>
+    <footer><div class="promo" id="bPromo"></div><div class="live" id="bLive"></div></footer></div>`;
+}
+function draw(){
+  if (!$('#bMain')) frame();
+  const ready = B.ready.map(x => x.no), prep = B.prep || B.preparing.map(x => x.no);
+  const fresh = seenReady ? ready.filter(n => !seenReady.has(n)) : [];
+  document.documentElement.style.setProperty('--brand', B.primary || '#146C5A');
+  $('#bLogo').style.backgroundImage = B.logo ? `url("${B.logo.replace(/"/g, '%22')}")` : ''; $('#bLogo').textContent = B.logo ? '' : String(B.business || '?').slice(0, 1);
+  $('#bName').textContent = B.business || ''; $('#bBranch').textContent = B.branchName || '';
+  $('#bMain').classList.toggle('noprep', B.showPrep === false);
+  $('#bPrep').innerHTML = B.preparing.map(x => `<div class="n" data-no="${x.no}">${x.no}</div>`).join('') || `<div class="empty">${TT('No orders in the kitchen', 'لا توجد طلبات قيد التحضير')}</div>`;
+  $('#bReady').innerHTML = B.ready.map(x => `<div class="n ${fresh.includes(x.no) ? 'new' : ''}" data-no="${x.no}">${x.no}</div>`).join('') || `<div class="empty">${TT('Your number shows here when your order is ready', 'يظهر رقمك هنا عندما يكون طلبك جاهزًا')}</div>`;
+  const promos = [B.promo, B.promoAr].filter(Boolean);
+  $('#bPromo').textContent = LANG === 'ar' ? (B.promoAr || B.promo || '') : LANG === 'en' ? (B.promo || B.promoAr || '') : (promos.length ? promos[Math.floor(Date.now() / 8000) % promos.length] : '');
+  $('#bPromo').dir = /[\u0600-\u06FF]/.test($('#bPromo').textContent) ? 'rtl' : 'ltr';
+  if (fresh.length) announce(fresh);
+  seenReady = new Set(ready);
+  tapPrompt();
+}
+function tick(){ const c = $('#bClock'); if (c) c.textContent = new Date().toLocaleTimeString(LANG === 'ar' ? 'ar-SA-u-nu-latn' : 'en-GB', {hour:'2-digit', minute:'2-digit'}); }
+async function poll(){
+  const r = await rpc('status_board', {t:P.t, b:P.b, k:P.k});
+  if (r.error){
+    if (['closed', 'module'].includes(r.error.code)){
+      if (/no longer valid/.test(r.error.message)){ try { localStorage.removeItem(STORE); } catch(e){} P = null; clearInterval(timer); return pairScreen(TT('This screen was unpaired. Enter a new code.', 'تم فك ربط هذه الشاشة. أدخل رمزًا جديدًا.')); }
+      B = null; root.innerHTML = `<div class="msg" id="bMsg">${esc(r.error.message)}</div>`; return;
+    }
+    failN++; const l = $('#bLive'); if (l){ l.textContent = TT('Reconnecting…', 'جارٍ إعادة الاتصال…'); l.classList.add('off'); }
+    return;
+  }
+  failN = 0; B = r.data; draw();
+  const l = $('#bLive'); if (l){ l.textContent = TT('Live', 'مباشر') + ' · ' + new Date().toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', second:'2-digit'}); l.classList.remove('off'); }
+}
+function start(){
+  if (!P){ pairScreen(); return; }
+  try { localStorage.setItem(STORE, JSON.stringify(P)); } catch(e){}
+  frame(); tick(); poll();
+  clearInterval(timer); timer = setInterval(() => { poll(); tick(); }, +(Q.get('every') || 3000));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+}
+window.__board = {get B(){ return B; }, announced, get soundOk(){ return soundOk; }, enableSound(){ soundOk = true; }};
+start();
+</script>
+</body>
+</html>
