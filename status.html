@@ -15,14 +15,14 @@ document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
 <style>
   /* A lobby TV read from across the room: one job — "is my number up?" Ready numbers get most of the screen. */
-  :root{--brand:#146C5A;--bg:#0b2420;--panel:#0f302a;--ink:#f6f1e4;--dim:#9bb8b0;--ready:#fff6dc;--hi:#ffcf5a;--line:rgba(255,255,255,.08);
+  :root{--brand:#146C5A;--bg:#0b2420;--panel:#0f302a;--ink:#f6f1e4;--dim:color-mix(in srgb,var(--ink) 62%,var(--bg));--ready:#fff6dc;--hi:#ffcf5a;--line:color-mix(in srgb,var(--ink) 10%,transparent);--nsz:12vh;--psz:6vh;--rmin:19vw;
         --ff:"Plus Jakarta Sans","IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",Tahoma,sans-serif}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--ff);overflow:hidden}
   [hidden]{display:none!important}
   button,input{font:inherit;color:inherit}
   .board{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
-  header{display:flex;align-items:center;gap:1.4vw;padding:1.6vh 2.4vw;background:var(--brand)}
+  header{display:flex;align-items:center;gap:1.4vw;padding:1.6vh 2.4vw;background:var(--brand);color:var(--hdrInk,#fff)}
   .logo{width:6vh;height:6vh;border-radius:1.4vh;background:#fff center/cover no-repeat;flex:none;display:grid;place-items:center;color:var(--brand);font-weight:800;font-size:3vh}
   .who{flex:1;min-width:0}
   .who b{display:block;font-size:3.2vh;line-height:1.1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -39,14 +39,15 @@ document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@
   .ready h2 small{color:var(--hi)}
   .nums{display:grid;align-content:start;gap:1.6vh 1.6vw;overflow:hidden;flex:1;min-height:0}
   .prep .nums{grid-template-columns:repeat(auto-fill,minmax(11vw,1fr))}
-  .ready .nums{grid-template-columns:repeat(auto-fill,minmax(19vw,1fr))}
+  .ready .nums{grid-template-columns:repeat(auto-fill,minmax(var(--rmin),1fr))}
   .n{font-variant-numeric:tabular-nums;font-weight:800;line-height:1;text-align:center;border-radius:1.6vh}
-  .prep .n{font-size:6vh;color:var(--dim);padding:1.6vh 0;background:rgba(255,255,255,.04)}
-  .ready .n{font-size:12vh;color:var(--ready);padding:2.4vh 0;background:rgba(255,255,255,.06)}
+  .prep .n{font-size:var(--psz);color:var(--dim);padding:1.6vh 0;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .ready .n{font-size:var(--nsz);color:var(--ready);padding:2.4vh 0;background:color-mix(in srgb,var(--ink) 7%,transparent)}
   .ready .n.new{animation:pulse 1.1s ease-in-out 4;color:var(--hi)}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,207,90,0);transform:scale(1)}50%{box-shadow:0 0 0 1.2vh rgba(255,207,90,.35);transform:scale(1.04)}}
+  .board.nologo .logo,.board.noclock .clock{display:none}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 transparent;transform:scale(1)}50%{box-shadow:0 0 0 1.2vh color-mix(in srgb,var(--hi) 35%,transparent);transform:scale(1.04)}}
   .empty{color:var(--dim);font-size:2.6vh;padding-top:2vh}
-  footer{display:flex;align-items:center;gap:2vw;padding:1.4vh 2.4vw;background:#071a17;font-size:2.6vh;min-height:7vh}
+  footer{display:flex;align-items:center;gap:2vw;padding:1.4vh 2.4vw;background:var(--panel);border-top:1px solid var(--line);font-size:2.6vh;min-height:7vh}
   footer .promo{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
   footer .live{color:var(--dim);font-size:1.8vh;white-space:nowrap}
   footer .live.off{color:var(--hi)}
@@ -55,10 +56,10 @@ document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@
   .pair h1{font-size:4.4vh;margin:0 0 1vh}
   .pair p{color:var(--dim);font-size:2.4vh;margin:0 0 3vh}
   .pair input{font-size:6vh;font-weight:800;letter-spacing:.35em;text-align:center;width:100%;padding:2vh;border-radius:2vh;border:2px solid var(--line);background:var(--panel);text-transform:uppercase}
-  .pair button,.tap button{margin-top:2.4vh;font-size:3vh;font-weight:800;padding:1.8vh 5vh;border-radius:2vh;border:0;background:var(--hi);color:#1d1606;cursor:pointer}
+  .pair button,.tap button{margin-top:2.4vh;font-size:3vh;font-weight:800;padding:1.8vh 5vh;border-radius:2vh;border:0;background:var(--hi);color:var(--bg);cursor:pointer}
   .pair .err{color:var(--hi);font-size:2.4vh;min-height:3vh;margin-top:2vh}
   .msg{display:grid;place-items:center;height:100vh;text-align:center;padding:6vh;font-size:3.2vh;color:var(--dim)}
-  .tap{position:fixed;inset:auto 2vw 10vh auto;background:rgba(7,26,23,.92);border:1px solid var(--line);border-radius:2vh;padding:2vh 2.4vw;text-align:center;font-size:2.2vh}
+  .tap{position:fixed;inset:auto 2vw 10vh auto;background:var(--panel);color:var(--ink);box-shadow:0 1vh 4vh rgba(0,0,0,.25);border:1px solid var(--line);border-radius:2vh;padding:2vh 2.4vw;text-align:center;font-size:2.2vh}
   .tap button{margin-top:1.2vh;font-size:2.2vh;padding:1.2vh 3vh}
   button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
   [dir=rtl] .col h2{flex-direction:row}
@@ -141,14 +142,14 @@ function tapPrompt(){
 function frame(){
   root.innerHTML = `<div class="board"><header><div class="logo" id="bLogo"></div><div class="who"><b id="bName"></b><span id="bBranch"></span></div><div class="clock" id="bClock"></div></header>
     <main id="bMain"><section class="col prep" aria-live="polite"><h2>${T('Preparing', 'جاري التحضير')}</h2><div class="nums" id="bPrep"></div></section>
-      <section class="col ready" aria-live="assertive"><h2>${T('Ready for pickup', 'جاهز للاستلام')}</h2><div class="nums" id="bReady"></div></section></main>
+      <section class="col ready" aria-live="assertive"><h2 id="bReadyH">${T('Ready for pickup', 'جاهز للاستلام')}</h2><div class="nums" id="bReady"></div></section></main>
     <footer><div class="promo" id="bPromo"></div><div class="live" id="bLive"></div></footer></div>`;
 }
 function draw(){
   if (!$('#bMain')) frame();
   const ready = B.ready.map(x => x.no), prep = B.prep || B.preparing.map(x => x.no);
   const fresh = seenReady ? ready.filter(n => !seenReady.has(n)) : [];
-  document.documentElement.style.setProperty('--brand', B.primary || '#146C5A');
+  design(B.board || {});
   $('#bLogo').style.backgroundImage = B.logo ? `url("${B.logo.replace(/"/g, '%22')}")` : ''; $('#bLogo').textContent = B.logo ? '' : String(B.business || '?').slice(0, 1);
   $('#bName').textContent = B.business || ''; $('#bBranch').textContent = B.branchName || '';
   $('#bMain').classList.toggle('noprep', B.showPrep === false);
@@ -160,6 +161,19 @@ function draw(){
   if (fresh.length) announce(fresh);
   seenReady = new Set(ready);
   tapPrompt();
+}
+// the look designed in the Storefront Designer (checked on the server: colours are #rrggbb, size m / l / xl)
+const SIZES = {m:['9vh', '4.6vh', '15vw'], l:['12vh', '6vh', '19vw'], xl:['16vh', '7vh', '25vw']};
+function design(d){
+  const st = document.documentElement.style, set = (k, v) => v ? st.setProperty(k, v) : st.removeProperty(k);
+  const hdr = d.header || B.primary || '#146C5A';
+  set('--brand', hdr); set('--bg', d.bg); set('--panel', d.panel); set('--ink', d.text); set('--ready', d.ready); set('--hi', d.hi);
+  const rgb = parseInt(hdr.slice(1), 16), lum = (0.299 * (rgb >> 16) + 0.587 * (rgb >> 8 & 255) + 0.114 * (rgb & 255)) / 255;
+  set('--hdrInk', lum > 0.62 ? '#14201c' : '#ffffff');
+  const z = SIZES[d.size] || SIZES.l; set('--nsz', z[0]); set('--psz', z[1]); set('--rmin', z[2]);
+  const bd = $('.board'); if (bd){ bd.classList.toggle('nologo', d.logo === false); bd.classList.toggle('noclock', d.clock === false); }
+  const h = $('#bReadyH'); if (h && (d.title || d.titleAr)) h.innerHTML = LANG === 'ar' ? esc(d.titleAr || d.title) : LANG === 'en' ? esc(d.title || d.titleAr) : `${esc(d.title || 'Ready for pickup')} <small>${esc(d.titleAr || 'جاهز للاستلام')}</small>`;
+  document.querySelector('meta[name=theme-color]').content = d.bg || '#0b2420';
 }
 function tick(){ const c = $('#bClock'); if (c) c.textContent = new Date().toLocaleTimeString(LANG === 'ar' ? 'ar-SA-u-nu-latn' : 'en-GB', {hour:'2-digit', minute:'2-digit'}); }
 async function poll(){
