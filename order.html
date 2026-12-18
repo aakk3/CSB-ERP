@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#146C5A">
 <title>Order · CSB</title>
 <script>
-/* Same Supabase project as the restaurant app (csb-erp-pos.html). Only the public (anon) key — never the service_role key. */
+/* Same Supabase project as the restaurant app (csb-erp-pos.html). Only the public (anon) key goes here. */
 window.CSB_CLOUD = { url: 'https://esbpqlxidcstfjoqkugc.supabase.co', anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzYnBxbHhpZGNzdGZqb3FrdWdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2Mzg1MzQsImV4cCI6MjExMjIxNDUzNH0.pWv6JB1_JTtntZh_VwC2CbMJYVqRYF8kcOuNWk6DGsQ' };
 if (!/[?&]preview=1/.test(location.search)) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"><\/script>');
 </script>
@@ -210,6 +210,7 @@ if (!/[?&]preview=1/.test(location.search)) document.write('<script src="https:/
   .wrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
   .chipb{border:1.5px solid var(--brand,#146C5A);color:var(--brand,#146C5A);background:transparent;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;cursor:pointer}.chipb.on{background:var(--brand,#146C5A);color:#fff}.chipb:disabled{opacity:.45;cursor:not-allowed}
   .lrchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.lrx{border:0;background:transparent;cursor:pointer;color:inherit;font-size:12px}.bdin{display:inline-flex;gap:6px}.bdin select{min-height:36px}
+  .pol{max-width:760px;margin:0 auto 28px;padding:0 16px;font-size:13px;color:var(--muted,#666)}.pol summary{cursor:pointer;font-weight:600}.pol p{white-space:pre-wrap;margin:8px 0 0;line-height:1.55}
 </style>
 </head>
 <body>
@@ -224,7 +225,7 @@ const CFG = window.CSB_CLOUD || {}, $ = s => document.querySelector(s), root = $
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let LANG = (() => { try { return localStorage.getItem('csb-order-lang') || ((navigator.language || '').startsWith('ar') ? 'ar' : 'en'); } catch(e){ return 'en'; } })();
 const TX = {
-  en:{lang:'عربي', loading:'Loading the menu…', all:'All', view:'View cart', cart:'Your order', empty:'Your order is empty.', note:'Note (e.g. no onion)', sub:'Total incl. VAT', vatInc:'Includes VAT', place:'Place order — pay at the counter',
+  en:{lang:'عربي', refPol:'Return & refund policy', loading:'Loading the menu…', all:'All', view:'View cart', cart:'Your order', empty:'Your order is empty.', note:'Note (e.g. no onion)', sub:'Total incl. VAT', vatInc:'Includes VAT', place:'Place order — pay at the counter',
       eat:'Eat here', take:'Take away', table:'Table', name:'Your name', phone:'Mobile number (optional)', needName:'Please enter your name.', soldOut:'Sold out', back:'Back to menu', placing:'Sending…',
       yourNo:'Your order number', payAt:'Please pay {x} at the counter', within:'within {m} minutes, or the order is cancelled.', waiting:'Waiting for payment', paid:'Paid — being prepared', ready:'Ready — please collect',
       expired:'This order was not paid in time and was cancelled.', newOrder:'Start a new order', gone:'Sorry, these items just sold out:', closed:'Ordering is closed', prices:'Prices include {v}% VAT',
@@ -243,7 +244,7 @@ const TX = {
       payFailed:'The payment did not go through{m}. Try again, or pay at the counter.', confirming:'Confirming your payment…', payLoadErr:'The payment form could not load. Check your connection, or pay at the counter.',
       payLeft:'Time left to pay:', paidRef:'Payment reference {r}', lateRefund:'Your payment arrived after the order was cancelled. Show this reference at the counter for a refund: {r}',
       acct:'My account', signIn:'Sign in', signUp:'Create account', mobile:'Mobile number', pinL:'PIN (4–6 digits)', yourName:'Your name', signOut:'Sign out', acctPts:'Loyalty points: {n}', pastOrders:'Past orders', noOrders:'No orders yet. Orders you place while signed in appear here.', reorder:'Reorder', reordered:'Added to your cart.', reorderSome:'Added to your cart. Not available now: {x}.', reorderNone:'None of these items is available now.', loginBad:'Wrong mobile number or PIN.', locked:'Too many tries. Try again in 15 minutes.', acctNote:'Save your name and number to see past orders, reorder in one tap and collect loyalty points. Your PIN keeps your orders private.', signedAs:'Signed in as {n}', haveAcct:'I have an account', newAcct:'New here? Create an account', pinNew:'Choose a PIN (4–6 digits)', trReceived:'Order received', trCooking:'Your order is getting cooked', trReady:'Your order is ready!', chime:'Play a sound when it is ready', st_paid:'Paid', st_pending:'Waiting for payment', st_expired:'Cancelled', st_cancelled:'Cancelled', st_refunded:'Refunded', st_void:'Cancelled', st_tab:'On the table bill', hh:'Happy hour', tabSend:'Send to the kitchen', tabSent:'Sent to the kitchen', tabNote:'Your order goes straight to the kitchen. Order more any time; pay at the counter or with the waiter when you finish.', tabTotal:'Table {n} bill so far: {x}', orderMore:'Order more', tabNoDisc:'Promo codes and points are used when you pay the bill at the counter.', rewardUse:'Use my free {r}', rewardProg:'{r}: {p} of {n}', rewardFree:'Free {r}', punchTitle:'Punch cards', punchReady:'{k} free ready', rewardErr:{no_item:'Add a qualifying item to use your free reward.', not_enough:'Your punch card is not full yet.', unknown:'This reward is not available any more.'}, wallet:'My loyalty card', ptsN:'{n} points', worth:'worth {x}', awayS:'{x} away from {t}', awayV:'{x} more visits to {t}', tierTop:'Top tier — thank you!', rewardsT:'Rewards', applyR:'Use', appliedR:'Added', needPts:'{n} pts', tierOnly:'{t} members', bdayT:'Birthday', bdayAdd:'Add your birthday for a birthday treat', bdayM:'Month', bdayD:'Day', bdaySave:'Save', bdayReady:'Happy birthday! Your treat ({r}) is ready until {d}.', bdaySet:'Birthday: {d}', bdayOff:'{p}% off', bdayItem:'a free item', inviteT:'Invite a friend', inviteN:'You both get {n} points after their first order.', copyLink:'Copy invite link', copied:'Copied', welcomeGot:'Welcome! {n} points added.', expires:'Points expire on {d} if you do not order before then.', bdayOpt:'Birthday (optional)', lrUse:'Use a reward', lrErr:{not_enough:'Not enough points for this reward.', tier:'This reward is for higher-tier members.', cap:'That is more points than one order can use.', birthday:'The birthday treat is not available today.', no_item:'Add a qualifying item to use this reward.', unknown:'This reward is not available any more.', off:'The loyalty program is off.'}, tier_bronze:'Bronze', tier_silver:'Silver', tier_gold:'Gold', bdayName:'Birthday treat'},
-  ar:{lang:'EN', loading:'جارٍ تحميل القائمة…', all:'الكل', view:'عرض السلة', cart:'طلبك', empty:'طلبك فارغ.', note:'ملاحظة (مثال: بدون بصل)', sub:'الإجمالي شامل الضريبة', vatInc:'شامل الضريبة', place:'أرسل الطلب — الدفع عند الكاشير',
+  ar:{lang:'EN', refPol:'سياسة الإرجاع والاسترداد', loading:'جارٍ تحميل القائمة…', all:'الكل', view:'عرض السلة', cart:'طلبك', empty:'طلبك فارغ.', note:'ملاحظة (مثال: بدون بصل)', sub:'الإجمالي شامل الضريبة', vatInc:'شامل الضريبة', place:'أرسل الطلب — الدفع عند الكاشير',
       eat:'محلي', take:'سفري', table:'طاولة', name:'الاسم', phone:'رقم الجوال (اختياري)', needName:'فضلاً اكتب اسمك.', soldOut:'نفدت الكمية', back:'العودة للقائمة', placing:'جارٍ الإرسال…',
       yourNo:'رقم طلبك', payAt:'فضلاً ادفع {x} عند الكاشير', within:'خلال {m} دقيقة وإلا يُلغى الطلب.', waiting:'بانتظار الدفع', paid:'تم الدفع — قيد التحضير', ready:'جاهز — تفضل بالاستلام',
       expired:'لم يُدفع الطلب في الوقت المحدد فتم إلغاؤه.', newOrder:'طلب جديد', gone:'عذرًا، نفدت هذه الأصناف للتو:', closed:'الطلب مغلق', prices:'الأسعار شاملة ضريبة القيمة المضافة {v}٪',
@@ -358,7 +359,7 @@ const SV = {clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 /* ---------------------------------------------------------------- data */
 async function loadStorefront(){
   const s = await rpc('ss_storefront', {t:T, b:B, k:K, mode:MODE});       // older servers have no ss_storefront — keep the starting look
-  if (s.data){ SF = {theme:s.data.theme || {}, items:s.data.items || {}, branches:s.data.branches || [], onlinePay:!!s.data.onlinePay}; lastSig = ''; }
+  if (s.data){ SF = {theme:s.data.theme || {}, items:s.data.items || {}, branches:s.data.branches || [], onlinePay:!!s.data.onlinePay, refundPolicy:s.data.refundPolicy || null}; lastSig = ''; }
   sfAt = Date.now(); applyTheme();
 }
 async function loadMenu(){
@@ -418,8 +419,11 @@ function pageHTML(){
   ${feat.length ? `<section class="feat" id="featured"><h2 class="h2">${esc(L('popular'))}</h2><div class="rail">${feat.map(i => card(i, true)).join('')}</div></section>` : ''}
   <nav class="cats" aria-label="${esc(L('menu'))}">${cats.map((c, ix) => `<button data-cat="${esc(c)}" class="${ix === 0 ? 'on' : ''}">${esc(catName(c))}</button>`).join('')}</nav>
   ${cats.map((c, ix) => `<section class="sec" id="sec${ix}" data-sec="${esc(c)}"><h2 class="h2">${esc(catName(c))}</h2><div class="items ${lay}">${items.filter(i => i.category === c).map(i => card(i)).join('')}</div></section>`).join('')}
-  <p class="legal">${esc(M.branch || '')} · ${esc(L('prices', {v:M.vatRate}))}</p>`;
+  <p class="legal">${esc(M.branch || '')} · ${esc(L('prices', {v:M.vatRate}))}</p>${polHTML()}`;
 }
+// the restaurant's own return / refund policy (Settings → Printing & receipts)
+function polHTML(){ const p = SF && SF.refundPolicy; if (!p) return ''; const t = LANG === 'ar' ? (p.ar || p.en) : (p.en || p.ar); if (!t) return '';
+  return `<details class="pol" id="refPol"><summary>${esc(L('refPol'))}</summary><p dir="${LANG === 'ar' && p.ar ? 'rtl' : 'auto'}">${esc(t)}</p></details>`; }
 const pageSig = () => JSON.stringify([LANG, MODE, TABLE, SF, M.items.map(i => [i.id, i.soldOut, i.price, i.name, i.nameAr, i.img ? i.img.length : 0, i.category]), M.branch, M.business, M.vatRate, Math.floor(Date.now() / 60000), cust ? cust.name : '']);
 function render(){
   document.title = M ? `${M.brand || M.business} · ${L('menu')}` : 'Order';
