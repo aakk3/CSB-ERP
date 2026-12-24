@@ -5,7 +5,7 @@
  * Its only job: when a page cannot be opened because there is no internet, show a clear bilingual message
  * instead of the browser's error page. Unsent sales stay safe on the device (they are kept by index.html).
  */
-const VERSION = 'csb-sw-1';
+const VERSION = 'csb-sw-2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -21,8 +21,18 @@ button{margin-top:10px;min-height:56px;padding:0 28px;border:0;border-radius:14p
 </style></head><body><div class="c">
 <h1>No internet connection</h1><p>The register opens again as soon as the connection is back. Sales that were not sent yet are safe on this device and are sent automatically.</p>
 <div class="ar"><h1>لا يوجد اتصال بالإنترنت</h1><p>يفتح النظام مرة أخرى فور عودة الاتصال. المبيعات التي لم تُرسل بعد محفوظة على هذا الجهاز وتُرسل تلقائيًا.</p></div>
+<p id="q" hidden style="margin-top:18px;padding:12px 14px;border-radius:12px;background:#1f2937;color:#fde68a"></p>
 <button onclick="location.reload()">Try again · حاول مرة أخرى</button></div>
-<script>addEventListener('online', () => location.reload());</script></body></html>`;
+<script>addEventListener('online', () => location.reload());
+// how many changes wait in the app's outbox on this device (read only: never creates the outbox database)
+try { const r = indexedDB.open('csb-outbox');
+  r.onupgradeneeded = () => r.transaction.abort();
+  r.onsuccess = () => { const d = r.result; if (!d.objectStoreNames.contains('batches')) return d.close();
+    const c = d.transaction('batches').objectStore('batches').count();
+    c.onsuccess = () => { const n = c.result; d.close(); if (!n) return; const q = document.getElementById('q'); q.hidden = false;
+      q.innerHTML = n + (n === 1 ? ' change is' : ' changes are') + ' waiting on this device and will be sent automatically.<br><span dir="rtl">' + n + ' تغييرات محفوظة على هذا الجهاز بانتظار الإرسال تلقائيًا.</span>'; }; };
+} catch (e) {}
+</script></body></html>`;
 
 self.addEventListener('fetch', e => {
   const r = e.request;
