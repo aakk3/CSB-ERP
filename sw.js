@@ -1,15 +1,17 @@
 /* CSB ERP · POS — service worker.
  *
- * Deliberately minimal. It caches NOTHING: every page, every Supabase call (sales, PINs, stock) and every
- * update you upload goes straight to the network, exactly as in a normal browser tab.
- * Its only job: when a page cannot be opened because there is no internet, show a clear bilingual message
- * instead of the browser's error page. Unsent sales stay safe on the device (they are kept by index.html).
+ * Pages (index.html, order.html, status.html) always come from the network first, so an update you upload is used
+ * at once. A copy of each page, the Supabase library and the fonts is kept, so a refresh or a tablet restart with
+ * no internet still opens the till (the restaurant's data then comes from the snapshot index.html keeps on the device).
+ * Supabase calls (sales, PINs, stock) are never touched by this worker. Videos are not cached.
+ * If a page was never opened online on this device, the bilingual "No internet" page is shown instead.
  */
-const VERSION = 'csb-sw-2';
+const VERSION = 'csb-sw-3';
+const SHELL = 'csb-shell-v1';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) await caches.delete(k);   // nothing of ours is cached; clean up anything left over
+  for (const k of await caches.keys()) if (k !== SHELL) await caches.delete(k);   // keep only the current app-shell cache
   await self.clients.claim();
 })()));
 
@@ -34,11 +36,43 @@ try { const r = indexedDB.open('csb-outbox');
 } catch (e) {}
 </script></body></html>`;
 
+const LIBS = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
+const pageKey = u => { const x = new URL(u); return x.origin + (x.pathname.endsWith('/') ? x.pathname + 'index.html' : x.pathname); };
+
 self.addEventListener('fetch', e => {
   const r = e.request;
-  if (r.mode !== 'navigate' || r.method !== 'GET') return;          // data, scripts, images: untouched (browser handles them)
-  e.respondWith((async () => {
-    try { return await fetch(r); }                                    // always the newest page from the server
-    catch (err) { return new Response(OFFLINE, {status: 503, headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'}}); }
-  })());
+  if (r.method !== 'GET') return;
+  const url = new URL(r.url);
+  if (r.mode === 'navigate') {
+    e.respondWith((async () => {
+      try {
+        const res = await fetch(r);
+        if (res && res.ok && url.origin === self.location.origin) { const c = await caches.open(SHELL); await c.put(pageKey(r.url), res.clone()); }
+        return res;
+      } catch (err) {
+        const hit = await caches.match(pageKey(r.url));
+        if (hit) return hit;                                              // no internet: open the saved copy of the page
+        return new Response(OFFLINE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      }
+    })());
+    return;
+  }
+  // the Supabase library and fonts: use the saved copy, refresh it in the background
+  if (LIBS.test(r.url) || (url.origin === self.location.origin && url.pathname === '/vendor/supabase.js')) {   // (the second: the local test server's copy)
+    e.respondWith((async () => {
+      const c = await caches.open(SHELL), hit = await c.match(r.url);
+      const net = fetch(r).then(res => { if (res && (res.ok || res.type === 'opaque')) c.put(r.url, res.clone()); return res; }).catch(() => null);
+      return hit || (await net) || new Response('', { status: 504 });
+    })());
+    return;
+  }
+  // icons and the manifest of this site: network first, saved copy when offline
+  if (url.origin === self.location.origin && /\.(png|svg|ico|webmanifest|json)$/.test(url.pathname) && !url.pathname.includes('/videos/')) {
+    e.respondWith((async () => {
+      const c = await caches.open(SHELL);
+      try { const res = await fetch(r); if (res && res.ok) c.put(r.url, res.clone()); return res; }
+      catch (err) { return (await c.match(r.url)) || new Response('', { status: 504 }); }
+    })());
+  }
+  // everything else (Supabase data, videos, payments): untouched
 });
