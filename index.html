@@ -8446,8 +8446,24 @@ const SB_KEY = 'csb-sidebar', DENS_KEY = 'csb-density', POSFS_KEY = 'csb-posfs';
 const s47Get = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
 const s47Set = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
 const isTouchDev = () => { try { return matchMedia('(pointer: coarse)').matches || (/iPad|iPhone|Android/.test(navigator.userAgent)) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch(e){ return false; } };
-const densNow = () => s47Get(DENS_KEY) || (isTouchDev() ? 'comfy' : 'compact');
-const sbRail = () => { const v = s47Get(SB_KEY); return v ? v === 'rail' : innerWidth < 1280; };
+// what kind of device this is: phone, tablet / iPad, mini laptop, laptop or a large desktop screen.
+// Touch tablets (iPad, Android tablets, touch-first Windows tablets) get Comfortable 48px+ controls; mouse screens get Compact.
+function deviceKind(){
+  const ua = navigator.userAgent || '', w = Math.min(innerWidth, screen.width || innerWidth), W = innerWidth;
+  let coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; } catch(e){}
+  const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const phone = /iPhone|iPod/.test(ua) || (/Android/.test(ua) && /Mobile/.test(ua)) || (W < 600 && (coarse || /Mobi/.test(ua)));
+  if (phone || W < 600) return 'phone';
+  if (ipad) return 'ipad';
+  if (/Android|Tablet|Silk|Kindle/.test(ua) || coarse) return 'tablet';
+  if (W <= 1366) return 'mini-laptop';
+  if (W < 1900) return 'laptop';
+  return 'desktop';
+}
+const isTabletKind = k => k === 'ipad' || k === 'tablet';
+const densNow = () => s47Get(DENS_KEY) || (isTabletKind(deviceKind()) || isTouchDev() ? 'comfy' : 'compact');
+const sbRail = () => { const v = s47Get(SB_KEY); if (v) return v === 'rail'; const k = deviceKind(); return isTabletKind(k) ? innerWidth < 1300 : k === 'mini-laptop' || innerWidth < 1280; };
+function deviceMark(){ const k = deviceKind(), b = document.body; if (b.dataset.device !== k) b.dataset.device = k; b.dataset.orient = innerWidth >= innerHeight ? 'landscape' : 'portrait'; }
 const posFs = () => s47Get(POSFS_KEY) === '1';
 
 // one stroke icon set (24px grid, 1.8 stroke) — nav, buttons and empty states use the same family
@@ -8504,6 +8520,7 @@ function crumbs(v){
 }
 
 function shellHeader(){
+  deviceMark();
   const nav = $('#nav'), hdr = $('#hdr'); if (!nav || !hdr) return;
   document.body.classList.add('shell');
   document.body.classList.toggle('sbrail', sbRail());
@@ -8529,6 +8546,9 @@ function shellHeader(){
     hdr.querySelector('.spacer').insertAdjacentHTML('beforebegin', '<div id="crumbs" aria-label="Breadcrumb"></div>');
     hdr.querySelector('.spacer').insertAdjacentHTML('afterend', `<button type="button" id="cmdkBtn" class="cmdk-btn" title="Search (Ctrl+K)">${ic('search')}<span class="lbl">Search</span><kbd>⌘K</kbd></button>`);
   }
+  // with the sidebar as a slim rail, the restaurant's name moves into the top bar so it stays visible
+  if (!$('#tbBrand')) $('#crumbs').insertAdjacentHTML('beforebegin', '<div id="tbBrand"></div>');
+  const bn = $('#brand > span:not(.csbmark)'); $('#tbBrand').textContent = bn ? bn.childNodes[0].textContent.trim() : '';
   const cr = crumbs(view);
   $('#crumbs').innerHTML = cr.map((c, i) => i === cr.length - 1 ? `<strong>${esc(c)}</strong>` : `<span>${esc(c)}</span>${ic('chevron', 'sep')}`).join('');
   ensureStatusRow();
@@ -8576,7 +8596,8 @@ cartFit = function(){
   return _s47Fit.apply(this, arguments);
 };
 
-addEventListener('resize', () => { if (!s47Get(SB_KEY) && document.body.classList.contains('shell')) document.body.classList.toggle('sbrail', sbRail()); });
+const s47Resize = () => { deviceMark(); if (!document.body.classList.contains('shell')) return; if (!s47Get(SB_KEY)) document.body.classList.toggle('sbrail', sbRail()); if (!s47Get(DENS_KEY)) document.body.dataset.dens = densNow(); };
+addEventListener('resize', s47Resize); addEventListener('orientationchange', s47Resize); deviceMark();
 document.addEventListener('click', e => {
   if (e.target.closest('#sbTog')){ s47Set(SB_KEY, sbRail() ? 'full' : 'rail'); shellHeader(); return; }
   if (e.target.closest('#densTog')){ s47Set(DENS_KEY, densNow() === 'compact' ? 'comfy' : 'compact'); shellHeader(); toast(densNow() === 'compact' ? 'Compact rows' : 'Comfortable rows'); return; }
@@ -8584,6 +8605,8 @@ document.addEventListener('click', e => {
   if (e.target.closest('#cmdkBtn')){ cmdkOpen(); return; }
 });
 
+// smooth scrolling anywhere in the app becomes an instant jump
+try { const _siv = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function(o){ return _siv.call(this, o && typeof o === 'object' ? Object.assign({}, o, {behavior:'auto'}) : o); }; } catch(e){}
 // ---------------------------------------------------------------- Ctrl/⌘+K: jump to any screen, menu item or order
 let cmdkSel = 0, cmdkItems = [];
 function cmdkSource(q){
@@ -8634,6 +8657,10 @@ h1,h2,h3{letter-spacing:-.01em;font-weight:700;color:var(--ink)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 dialog{border-radius:var(--r-dlg);box-shadow:var(--shadow-pop);border:1px solid var(--line)}
 input,select,textarea{border-radius:10px}
+/* zero motion: nothing fades, slides, spins or flashes — every change shows on the next frame */
+*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+.kcard.knew{box-shadow:0 0 0 3px #f59e0b!important}
+.tour-hi{outline-width:4px}
 /* touch: instant taps, no double-tap zoom wait, no accidental text selection on controls */
 button,.btn,a,label,select,input,textarea,[role=button],[data-add],[data-cat],[data-view]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button,.btn,.chip,.prod,.tpad,#keypad,.paybtns,.kact,nav,#subnav,.cart-acts,.cmdk-btn{-webkit-user-select:none;user-select:none}
@@ -8674,6 +8701,8 @@ button,.btn,.chip,.prod,.tpad,#keypad,.paybtns,.kact,nav,#subnav,.cart-acts,.cmd
   body.shell.sbrail:not(.devmode) #nav button .lbl{line-height:1.1;flex:none;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   body.shell.sbrail:not(.devmode) #nav button .badge{position:absolute;top:4px;inset-inline-end:8px}
   body.shell:not(.devmode) #hdr .spacer{flex:1}
+  #tbBrand{display:none;font-weight:700;font-size:15px;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;padding-inline-end:12px;border-inline-end:1px solid var(--line)}
+  body.shell.sbrail:not(.devmode) #tbBrand:not(:empty){display:block}
   #crumbs{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;white-space:nowrap;font-size:14px;color:var(--muted)}
   #crumbs strong{color:var(--ink);font-weight:700;overflow:hidden;text-overflow:ellipsis}
   #crumbs .sep{width:14px;height:14px;opacity:.6}
@@ -8738,6 +8767,7 @@ button,.btn,.chip,.prod,.tpad,#keypad,.paybtns,.kact,nav,#subnav,.cart-acts,.cmd
 @media (min-width:901px) and (max-width:1100px){ body.shell[data-view=pos] #app > .grid2{grid-template-columns:minmax(0,1fr) 370px!important} }
 @media (min-width:1101px) and (max-width:1280px){ body.shell[data-view=pos] #app > .grid2{grid-template-columns:minmax(0,1fr) 380px!important} }
 @media (min-width:1281px){ body.shell[data-view=pos] #app > .grid2{grid-template-columns:minmax(0,1fr) 420px!important} }
+@media (min-width:1900px){ body.shell[data-view=pos] #app > .grid2{grid-template-columns:minmax(0,1fr) 460px!important} body.shell[data-view=pos] .grid2 > section.card > .products{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))} body.shell:not([data-view=pos]) > #app{max-width:1760px;margin-inline:auto} }
 /* iPad portrait: menu in two to three columns beside the order */
 @media (min-width:700px) and (max-width:900px){
   body.shell[data-view=pos] #app > .grid2{grid-template-columns:minmax(0,1fr) 320px!important}
@@ -13880,7 +13910,7 @@ if (CFD) cfdBoot();   // the customer-facing screen of a till (s45): no sign-in,
 else if (CLOUD){ cloudBoot(); billingReturn(); }
 else if (DEMO) location.replace(location.pathname + '?signup=1&from=demo');   // old prospect demo links → the free-trial sign-up
 else try { const sid = sessionStorage.getItem('csb-session'); const u = sid && userById(sid); if (u && u.active) { me = null; login(u); } else render(); } catch(e){ render(); }
-window.__csb = { s48:{undoDo, get undoSnap(){ return undoSnap; }}, s47:{crumbs, cmdkSource, cmdkOpen, shellHeader, densNow, sbRail}, s45:{kdsRecent, kdsRecall, cfdState, ckSteps, openChecklist}, s44:{daySummary, daySumText}, s43:{usualOf, catColor}, s42:{lastDrinks, heldRounds, sameAgain, fireHeld}, s41:{tabParts, tabToTill, get posTab(){ return posTab; }, posTabDue}, s40:{b86Rows, runoutRows, mealPending, mealSplit, mealFix, mealLinePrice, kdsAllDayHTML}, s39:{cartPlan, optOut, bomCrit}, s37:{snapLoad, offlinePin, coldBoot, SNAP, cloudSignOut}, s35:{bcNames, BC, bcSync}, s34:{kpData, kpTarget}, s33:{isOut, setSoldOut, dlvFast, dlvSimulate, dlvPayoutHTML}, s32:{OBX, obxLoad, syncReview, obxPersist, deviceId, applyChanges:(b) => rpc('apply_changes', {t:cloud.tenantId, tok:cloud.token, changes:b.changes, audit_entries:b.audit || [], batch:b.id})}, s31:{kdsSel:() => kdsSel, undoCount:() => kdsUndoStack.length}, goView, s30:{navTabs, NAV_GROUPS, tabsNow:() => me ? tabsFor(me) : []}, s29:{fastOn, applyFast}, computePnl, s28:{homeRanges, homeScope, get homeSel(){ return homeSel; }}, s27:{getDevMode, devModes, devVia, openDevDlg}, s25:{floorPlan, tableState, tableNames, openTableDlg, get posTableNext(){ return posTableNext; }}, s24:{auditEdits, openAuditEdit, audit}, s23:{fcModel, fcHistory, forecastRows, reorderBlockHTML, itemForecast, acData, acFiles, acJournal, onOrderQty}, s22:{clientHealth, agoTxt, SETUP_KEYS, healthCellHTML}, s20:{normQ, SQ, modStateOf, modEnt, videoEmbed, get lyRes(){ return lyRes; }}, s19:{selInit, tenantSt, get modPer(){ return modPer; }, TV_THEMES, TV_DEF, get priceList(){ return priceList; }}, s18:{modOn, billQuote, get billSel(){ return billSel; }, boardLink, newBoardKey, checkoutArgs}, s17:{brHistory, soldBefore, ingUses, supCanon, supHidden, lastImport, liveIngs, cloneBranchSettings, isTrialAcct, get menuSel(){ return menuSel; }}, s16:{printProfile, mergePr, receiptHTML, ticketHTML, pageCSS, prWidth, rxModel, rawbtJob, saleJobHTML, prSample, get prDraft(){ return prDraft; }, get lastPrintJob(){ return lastPrintJob; }, get lastRaw(){ return lastRaw; }, devPrKey}, s15:{lpEarn, tierLocal, nextReward, lrAmount, loyCfg, get posLoy(){ return posLoy; }, get lrepData(){ return lrepData; }, winbackText}, s14:{hhValue, hhActive, rewardsOn, rewardAmount, lowRows, menuMatrix, payrollRows, stockCountRows, openTabs, tabTotal, tabLeft, termFor, cardText, closeTab, applyCarry, get posRw(){ return posRw; }, get CARRY(){ return CARRY; }, cartTotals, kdsQueue, ssLink, tabCashOpen, pull, repData, scopeIds, stockOf, BR, get cart(){ return cart; }}, s13:{readXlsxAll, xlsxBook, impCheckRecipes, applyImport, normUnit, bmOf, onAt, priceAt, editBranchMenu, priceLog, supplierPrices, lastFrom, priceDelta, prepStats, kdsStation, stationChime, demoTemplateTables, buildDemo, tourShow, DEMO}, s12:{impCheck, parseCSV, readXlsx, xlsxBlob, unzip, parseMods, doMenuImport, poSheetHTML, firstDaySteps, totalStock, get impState(){ return impState; }}, orderedMenu, tabsFor, get posFromDlv(){ return posFromDlv; }, get db(){ return db; }, get me(){ return me; }, get realMe(){ return realMe; }, get cloud(){ return CLOUD ? cloud : null; }, rpc: (f, a) => rpc(f, a), licenseState, readOnly, setViewAs, seedDemo, sha256, verifyAudit, computePnl, laborBetween, perm, limitOf, save, normPhone, modsFor, shiftSummary, zHTML, ticketHTML, receiptHTML,
+window.__csb = { s48:{undoDo, get undoSnap(){ return undoSnap; }}, s47:{crumbs, cmdkSource, cmdkOpen, shellHeader, densNow, sbRail, deviceKind}, s45:{kdsRecent, kdsRecall, cfdState, ckSteps, openChecklist}, s44:{daySummary, daySumText}, s43:{usualOf, catColor}, s42:{lastDrinks, heldRounds, sameAgain, fireHeld}, s41:{tabParts, tabToTill, get posTab(){ return posTab; }, posTabDue}, s40:{b86Rows, runoutRows, mealPending, mealSplit, mealFix, mealLinePrice, kdsAllDayHTML}, s39:{cartPlan, optOut, bomCrit}, s37:{snapLoad, offlinePin, coldBoot, SNAP, cloudSignOut}, s35:{bcNames, BC, bcSync}, s34:{kpData, kpTarget}, s33:{isOut, setSoldOut, dlvFast, dlvSimulate, dlvPayoutHTML}, s32:{OBX, obxLoad, syncReview, obxPersist, deviceId, applyChanges:(b) => rpc('apply_changes', {t:cloud.tenantId, tok:cloud.token, changes:b.changes, audit_entries:b.audit || [], batch:b.id})}, s31:{kdsSel:() => kdsSel, undoCount:() => kdsUndoStack.length}, goView, s30:{navTabs, NAV_GROUPS, tabsNow:() => me ? tabsFor(me) : []}, s29:{fastOn, applyFast}, computePnl, s28:{homeRanges, homeScope, get homeSel(){ return homeSel; }}, s27:{getDevMode, devModes, devVia, openDevDlg}, s25:{floorPlan, tableState, tableNames, openTableDlg, get posTableNext(){ return posTableNext; }}, s24:{auditEdits, openAuditEdit, audit}, s23:{fcModel, fcHistory, forecastRows, reorderBlockHTML, itemForecast, acData, acFiles, acJournal, onOrderQty}, s22:{clientHealth, agoTxt, SETUP_KEYS, healthCellHTML}, s20:{normQ, SQ, modStateOf, modEnt, videoEmbed, get lyRes(){ return lyRes; }}, s19:{selInit, tenantSt, get modPer(){ return modPer; }, TV_THEMES, TV_DEF, get priceList(){ return priceList; }}, s18:{modOn, billQuote, get billSel(){ return billSel; }, boardLink, newBoardKey, checkoutArgs}, s17:{brHistory, soldBefore, ingUses, supCanon, supHidden, lastImport, liveIngs, cloneBranchSettings, isTrialAcct, get menuSel(){ return menuSel; }}, s16:{printProfile, mergePr, receiptHTML, ticketHTML, pageCSS, prWidth, rxModel, rawbtJob, saleJobHTML, prSample, get prDraft(){ return prDraft; }, get lastPrintJob(){ return lastPrintJob; }, get lastRaw(){ return lastRaw; }, devPrKey}, s15:{lpEarn, tierLocal, nextReward, lrAmount, loyCfg, get posLoy(){ return posLoy; }, get lrepData(){ return lrepData; }, winbackText}, s14:{hhValue, hhActive, rewardsOn, rewardAmount, lowRows, menuMatrix, payrollRows, stockCountRows, openTabs, tabTotal, tabLeft, termFor, cardText, closeTab, applyCarry, get posRw(){ return posRw; }, get CARRY(){ return CARRY; }, cartTotals, kdsQueue, ssLink, tabCashOpen, pull, repData, scopeIds, stockOf, BR, get cart(){ return cart; }}, s13:{readXlsxAll, xlsxBook, impCheckRecipes, applyImport, normUnit, bmOf, onAt, priceAt, editBranchMenu, priceLog, supplierPrices, lastFrom, priceDelta, prepStats, kdsStation, stationChime, demoTemplateTables, buildDemo, tourShow, DEMO}, s12:{impCheck, parseCSV, readXlsx, xlsxBlob, unzip, parseMods, doMenuImport, poSheetHTML, firstDaySteps, totalStock, get impState(){ return impState; }}, orderedMenu, tabsFor, get posFromDlv(){ return posFromDlv; }, get db(){ return db; }, get me(){ return me; }, get realMe(){ return realMe; }, get cloud(){ return CLOUD ? cloud : null; }, rpc: (f, a) => rpc(f, a), licenseState, readOnly, setViewAs, seedDemo, sha256, verifyAudit, computePnl, laborBetween, perm, limitOf, save, normPhone, modsFor, shiftSummary, zHTML, ticketHTML, receiptHTML,
   // guarded entry points (same functions the buttons call) — for testing and console use
   actions: { openLotEdit, openReceive, postCount, refundOrder: id => refundOrder(db.orders.find(o=>o.id===id)), editProduct, editIngredient,
     deleteProduct, logExpiredBatch, openTimecard, setWageRate, openUser, adjustFinishedGood, downloadCSV, voidCart, cleanDeployment, exportSnapshot, importSnapshot } };
