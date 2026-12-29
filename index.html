@@ -8533,11 +8533,12 @@ function shellHeader(){
   by.forEach(list => list.sort((a, b) => rank(a.dataset.view) - rank(b.dataset.view)));
   const order = [...SB_SECTIONS.map(s => s[0]), 'More'].filter(s => by.has(s));
   nav.innerHTML = order.map(s => `<div class="sbsec"><div class="sbh">${esc(s)}</div>${by.get(s).map(b => {
-      const badge = b.querySelector('.badge'), lbl = [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
+      const badge = b.querySelector('.badge'), own = b.querySelector('.lbl');   // a second pass (e.g. after a toggle) reads the label it already wrote
+      const lbl = own ? own.textContent.trim() : [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
       return `<button data-view="${b.dataset.view}" class="${b.className}" title="${esc(lbl)}"${b.classList.contains('active') ? ' aria-current="page"' : ''}>${ic(sbIcon(b.dataset.view))}<span class="lbl">${esc(lbl)}</span>${badge ? badge.outerHTML : ''}</button>`;
     }).join('')}</div>`).join('');
   let ft = $('#sbFoot'); if (!ft){ document.body.insertAdjacentHTML('beforeend', '<div id="sbFoot"></div>'); ft = $('#sbFoot'); }
-  ft.innerHTML = `<div class="sbfoot"><button type="button" class="sbtool" id="densTog" title="Row spacing">${ic('dens')}<span class="lbl">${densNow() === 'compact' ? 'Compact rows' : 'Comfortable rows'}</span></button>
+  ft.innerHTML = `<div class="sbfoot"><button type="button" class="sbtool" id="densTog" aria-pressed="${densNow() === 'compact'}" title="${densNow() === 'compact' ? 'Row spacing: Compact — tap for Comfortable' : 'Row spacing: Comfortable — tap for Compact'}">${ic('dens')}<span class="lbl">${densNow() === 'compact' ? 'Compact rows' : 'Comfortable rows'}</span></button>
        <button type="button" class="sbtool" id="sbTog" title="${sbRail() ? 'Expand sidebar' : 'Collapse sidebar'}" aria-expanded="${!sbRail()}">${ic('rail')}<span class="lbl">${sbRail() ? 'Expand' : 'Collapse'}</span></button></div>`;
   ft.hidden = false;
   requestAnimationFrame(() => { const a = nav.querySelector('button.active'); if (a && nav.scrollHeight > nav.clientHeight){ const r = a.getBoundingClientRect(), n = nav.getBoundingClientRect(); if (r.top < n.top || r.bottom > n.bottom) a.scrollIntoView({block:'nearest'}); } });
@@ -8549,6 +8550,15 @@ function shellHeader(){
   // with the sidebar as a slim rail, the restaurant's name moves into the top bar so it stays visible
   if (!$('#tbBrand')) $('#crumbs').insertAdjacentHTML('beforebegin', '<div id="tbBrand"></div>');
   const bn = $('#brand > span:not(.csbmark)'); $('#tbBrand').textContent = bn ? bn.childNodes[0].textContent.trim() : '';
+  // language and Switch user are always fully on screen: they sit outside the chip group that may scroll sideways
+  let fx = $('#hdrFixed'); if (!fx){ hdr.insertAdjacentHTML('beforeend', '<div id="hdrFixed"></div>'); fx = $('#hdrFixed'); }
+  const lt = hdr.querySelector('.userchip [data-lang-toggle]'), lo = hdr.querySelector('.userchip #logoutBtn');
+  if (lt){ fx.querySelectorAll('[data-lang-toggle]').forEach(x => x.remove()); fx.appendChild(lt); }
+  if (lo){ fx.querySelectorAll('#logoutBtn').forEach(x => x.remove()); fx.appendChild(lo); }
+  const dm = fx.querySelector('#devModeBtn'), uc = hdr.querySelector('.userchip'); if (dm && uc) uc.prepend(dm);
+  const dmb = $('#devModeBtn'); if (dmb) dmb.title = dmb.textContent.trim();
+  document.querySelectorAll('#devBar button').forEach(b => { b.title = b.textContent.trim(); });
+  const sc = $('#syncChip'); if (sc && !sc.getAttribute('aria-label')) sc.setAttribute('aria-label', 'Sync status');   // the tablet-mode button belongs with the other chips
   const cr = crumbs(view);
   $('#crumbs').innerHTML = cr.map((c, i) => i === cr.length - 1 ? `<strong>${esc(c)}</strong>` : `<span>${esc(c)}</span>${ic('chevron', 'sep')}`).join('');
   ensureStatusRow();
@@ -8599,8 +8609,8 @@ cartFit = function(){
 const s47Resize = () => { deviceMark(); if (!document.body.classList.contains('shell')) return; if (!s47Get(SB_KEY)) document.body.classList.toggle('sbrail', sbRail()); if (!s47Get(DENS_KEY)) document.body.dataset.dens = densNow(); };
 addEventListener('resize', s47Resize); addEventListener('orientationchange', s47Resize); deviceMark();
 document.addEventListener('click', e => {
-  if (e.target.closest('#sbTog')){ s47Set(SB_KEY, sbRail() ? 'full' : 'rail'); shellHeader(); return; }
-  if (e.target.closest('#densTog')){ s47Set(DENS_KEY, densNow() === 'compact' ? 'comfy' : 'compact'); shellHeader(); toast(densNow() === 'compact' ? 'Compact rows' : 'Comfortable rows'); return; }
+  if (e.target.closest('#sbTog')){ s47Set(SB_KEY, sbRail() ? 'full' : 'rail'); render(); return; }
+  if (e.target.closest('#densTog')){ s47Set(DENS_KEY, densNow() === 'compact' ? 'comfy' : 'compact'); render(); toast(densNow() === 'compact' ? 'Row spacing: Compact' : 'Row spacing: Comfortable'); return; }
   if (e.target.closest('#posFsBtn')){ s47Set(POSFS_KEY, posFs() ? '0' : '1'); render(); return; }
   if (e.target.closest('#cmdkBtn')){ cmdkOpen(); return; }
 });
@@ -8779,12 +8789,16 @@ button,.btn,.chip,.prod,.tpad,#keypad,.paybtns,.kact,nav,#subnav,.cart-acts,.cmd
 @media (min-width:700px) and (max-width:1100px){ body.shell #hdr #userName{display:none} body.shell #hdr .cmdk-btn kbd{display:none} }
 
 /* ---- density: Comfortable (touch default) makes every control 48px+ outside the till too ---- */
-body[data-dens=comfy] main .btn, body[data-dens=comfy] dialog .btn{min-height:48px;padding-inline:18px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-body[data-dens=comfy] main .btn.sm, body[data-dens=comfy] dialog .btn.sm{min-height:48px;min-width:48px}
+body[data-dens=comfy] main .btn, body[data-dens=comfy] dialog .btn, :root body:is([data-view=kitchen],[data-view=floor],[data-view=delivery],[data-view=self],[data-view=clock]) main .btn{min-height:48px;padding-inline:18px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+body[data-dens=comfy] main .btn.sm, body[data-dens=comfy] dialog .btn.sm, :root body:is([data-view=kitchen],[data-view=floor],[data-view=delivery],[data-view=self],[data-view=clock]) main .btn.sm{min-height:48px;min-width:48px}
 body[data-dens=comfy] dialog .btn.primary, body[data-dens=comfy] dialog button[value=save], body[data-dens=comfy] dialog .dlg-f .btn{min-height:56px;font-size:16px}
 body[data-dens=comfy] main input:not([type=checkbox]):not([type=radio]), body[data-dens=comfy] main select, body[data-dens=comfy] dialog input:not([type=checkbox]):not([type=radio]), body[data-dens=comfy] dialog select{min-height:48px;font-size:16px}
 body[data-dens=comfy] main input[type=checkbox], body[data-dens=comfy] main input[type=radio], body[data-dens=comfy] dialog input[type=checkbox]{width:24px;height:24px}
-body[data-dens=comfy] main .chip{min-height:48px;padding:0 18px}
+body[data-dens=comfy] main .chip, :root body:is([data-view=kitchen],[data-view=floor],[data-view=delivery]) main .chip{min-height:48px;padding:0 18px}
+body[data-dens=compact] main .btn, body[data-dens=compact] dialog .btn{min-height:32px}
+body[data-dens=compact] main .btn.sm, body[data-dens=compact] dialog .btn.sm{min-height:30px;min-width:30px}
+body[data-dens=compact]:is([data-device=ipad],[data-device=tablet]) main :is(.btn,.chip), body[data-dens=compact]:is([data-device=ipad],[data-device=tablet]) dialog .btn{min-height:44px;min-width:44px}   /* on a tablet, Compact tightens rows but keeps fingers safe */
+body[data-dens=comfy] main :is(.seg,.segs,.tabs) > button, body[data-dens=comfy] main [role=tablist] > button{min-height:48px;padding:0 16px}
 body[data-dens=comfy] main table td, body[data-dens=comfy] main table th{padding-top:14px;padding-bottom:14px}
 body[data-dens=compact] main table td, body[data-dens=compact] main table th{padding-top:7px;padding-bottom:7px}
 body[data-dens=comfy] .nbtn{min-height:44px;padding:0 6px}
@@ -8794,6 +8808,14 @@ main [style*="overflow"] > table thead th, main [style*="overflow"] table thead 
 #statusRow .btn{min-height:44px}
 body[data-dens=comfy] #statusRow .btn{min-height:48px;padding:0 16px}
 main table tbody tr:hover td{background:#f8fafc}
+/* the working screens (kitchen, tables, delivery, self-service, time clock) are always finger-sized, whatever the row spacing */
+:root body:is([data-view=kitchen],[data-view=floor],[data-view=delivery],[data-view=self],[data-view=clock]) main :is(.btn,.btn.sm,.chip){min-height:48px!important}
+:root body:is([data-view=kitchen],[data-view=floor],[data-view=delivery],[data-view=self],[data-view=clock]) main .btn.sm{min-width:48px!important}
+/* two-column layouts (e.g. Settings) stack once the sidebar leaves too little room, and columns never push past the screen */
+main .split > *, main .grid2 > *{min-width:0}
+@media (max-width:1300px){ body.shell:not([data-view=pos]) main .split{grid-template-columns:minmax(0,1fr)} }
+/* the list search box lines up with the card's own padding */
+main .card > .sbar, main .card > div > .sbar{margin-inline:14px}
 /* keypads: 64px keys with gaps */
 .tpad [data-tpk], #keypad [data-k]{min-height:64px;font-size:22px}
 .keypad{gap:12px}
@@ -8833,7 +8855,7 @@ dialog.cmdk::backdrop{background:rgba(15,23,42,.35)}
   body.shell[data-view=pos] .cart-foot .row:has(#checkout), body.shell[data-view=pos] .cart-foot .row:has(#sendTable){flex-wrap:nowrap}
   body.shell[data-view=pos] .ci .cprice{min-width:84px;white-space:nowrap}
 }
-@media (min-width:700px) and (max-width:1100px){
+@media (min-width:700px) and (max-width:1280px){
   #crumbs > span, #crumbs > .sep{display:none}
   body.shell #hdr #userRole{display:none}
 }
@@ -8866,10 +8888,24 @@ dialog.cmdk::backdrop{background:rgba(15,23,42,.35)}
   body.shell.devmode #hdr .userchip{flex:0 1 auto;min-width:0}
   body.shell.devmode:not(.navopen) #brand > span:not(.csbmark){display:none}
 }
-@media (min-width:700px) and (max-width:900px){
-  body.shell.devmode #devBar button > span{display:none}
+@media (min-width:700px) and (max-width:1100px){
+  body.shell.devmode #devBar button > span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important}
   body.shell.devmode #devBar button{padding:0 14px;min-width:48px}
   body.shell.devmode #hdr #branchSel{max-width:150px}
+}
+#hdrFixed{display:flex;align-items:center;gap:8px;flex:none!important}
+#hdrFixed #logoutBtn{white-space:nowrap}
+#hdrFixed .langt, #hdrFixed #logoutBtn{min-height:44px;padding:0 14px;touch-action:manipulation}
+@media (max-width:699px){
+  #hdrFixed{margin-inline-start:auto}
+  /* phones keep their own compact header: no breadcrumbs, no section titles, the menu is one swipeable row */
+  #crumbs, #tbBrand, #sbFoot, #nav .sbh{display:none!important}
+  #nav .sbsec{display:contents}
+  #nav button .ic{width:18px;height:18px}
+  #nav button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .cmdk-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--muted)}
+  .cmdk-btn .lbl, .cmdk-btn kbd{display:none}
+  #hdr #userName{display:none}
 }
 /* the top bar always fits: text labels give way to icons as the screen narrows */
 @media (min-width:700px){
@@ -8882,11 +8918,25 @@ dialog.cmdk::backdrop{background:rgba(15,23,42,.35)}
 @media (min-width:700px) and (max-width:1280px){
   body.shell #hdr .cmdk-btn .lbl, body.shell #hdr .cmdk-btn kbd{display:none}
   body.shell #hdr .cmdk-btn{padding:0;width:48px;justify-content:center}
-  body.shell #hdr #syncChip .sy-t{display:none}
+  body.shell #hdr #syncChip{width:auto;min-width:36px;padding:0 10px;justify-content:center}
+  body.shell #hdr #syncChip .sy-t{display:inline-block;width:.7em;overflow:hidden;white-space:nowrap;vertical-align:middle}   /* just the coloured dot */
+  body.shell.devmode #hdr #devModeBtn > span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+  body.shell.devmode #hdr #devModeBtn{min-width:48px;justify-content:center}
   body.shell #hdr #branchSel{max-width:190px}
   body.shell #hdr .demochip{max-width:110px}
 }
+@media (min-width:700px) and (max-width:1100px){
+  body.shell #hdr .demochip{display:none}
+}
+/* tablet mode with the sidebar open: the sidebar already names every screen, so the tablet buttons show icons only */
+@media (min-width:700px) and (max-width:1366px){
+  body.shell.devmode.navopen #devBar button > span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+  body.shell.devmode.navopen #devBar button{padding:0 12px;min-width:48px}
+}
+@media (min-width:700px){ body.shell #hdr label.row{flex:0 1 auto!important;min-width:96px} body.shell #hdr #branchSel{min-width:96px;width:100%} }
 @media (min-width:700px) and (max-width:900px){
+  #tbBrand{display:none!important}
+  #posStrip .shiftbar{flex-wrap:wrap!important;overflow-x:visible;row-gap:8px!important;padding:4px 0!important}   /* portrait has the height: show every register button */
   body.shell #hdr{gap:8px;padding:0 10px}
   body.shell #hdr #branchSel{max-width:140px}
   body.shell #hdr .langt{padding:0 10px}
@@ -9015,6 +9065,10 @@ body:not(.shell) #undoBar{inset-inline-start:12px}
 }
 /* kitchen chits: NO / allergy lines boxed so they cannot be missed */
 .pslip{font-variant-numeric:tabular-nums}
+/* receipt lines: a long two-language label wraps instead of running past the paper edge; the amount stays on one line */
+.pslip .ln > :first-child, .pslip .ln > :first-child *{min-width:0;white-space:normal!important;overflow-wrap:anywhere}
+.pslip .ln > :first-child{flex:1 1 auto}
+.pslip .ln > :last-child{flex:none;white-space:nowrap;align-self:flex-end}
 .pslip .mod.callout{border:2px solid #000;padding:1px 4px;margin:2px 0;font-size:15px;font-weight:800;text-transform:uppercase}
 .pslip .big{letter-spacing:.02em}`;
   document.head.appendChild(st); }
